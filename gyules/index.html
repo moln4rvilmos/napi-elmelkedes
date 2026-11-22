@@ -345,14 +345,20 @@ const STEPS = {
     note:"Várd meg a felolvasást.", read:"hagyomanyok12", next:"kovtema" },
 
   kovtema: { sec:"Téma", title:"A következő gyűlés témája",
-    say:["A következő gyűlésünk témája: <b>{tema}</b>"],
-    input:{ key:"tema", label:"Következő gyűlés témája (ha még nincs beírva)" },
+    say:()=> ["A következő gyűlésünk témája: <b>{tema}</b>."].concat(erzeskor(settings.tema) ? [] : ["<span class='q'>Ki vállalja a téma felvezetését?</span>"]),
+    inputs:()=> [{ key:"tema", label:"Következő gyűlés témája" }].concat(erzeskor(settings.tema) ? [] : [{ key:"kovFelvezeto", label:"Felvezeti", nev:true }]),
+    note:()=> erzeskor(settings.tema) ? "Érzéskörnél nem kérdezel rá a felvezetésre." : "Ha valaki vállalja, válaszd ki a nevét – jövő héten az app ezt mondja be.",
     next:"temaatadas" },
 
   temaatadas: { sec:"Téma", title:"A mai téma",
-    say:["Most átadom a szót társunknak, aki megosztja velünk a mai nap témáját."],
-    note:"<b>Teendő:</b> hallgasd végig a témavezető megosztását.",
-    next:"hozzaszolasok", nextLabel:"Megosztás vége – Tovább" },
+    say:()=> ["A mai gyűlésünk témája: <b>{maitema}</b>."].concat(
+      erzeskor(settings.maiTema) ? ["Körbemegy a szó: mindenki elmondhatja, hogyan érzi magát."]
+      : settings.maiFelvezeto ? ["Átadom a szót <b>{felvezeto}</b> társunknak!"]
+      : ["Átadom a szót társunknak, aki felvezeti a mai témát."]),
+    inputs:()=> [{ key:"maiTema", label:"A mai gyűlés témája" }].concat(erzeskor(settings.maiTema) ? [] : [{ key:"maiFelvezeto", label:"Felvezeti", nev:true }]),
+    note:()=> erzeskor(settings.maiTema) ? "<b>Teendő:</b> a kör végén lépj tovább." : "<b>Teendő:</b> hallgasd végig a felvezetést.",
+    next:()=> erzeskor(settings.maiTema) ? "hetedik" : "hozzaszolasok",
+    nextLabel:()=> erzeskor(settings.maiTema) ? "A kör vége – Tovább" : "Felvezetés vége – Tovább" },
 
   hozzaszolasok: { sec:"Téma", title:"Hozzászólások",
     say:["Megköszönjük társunknak a megosztását, átadom nektek a szót!"],
@@ -437,8 +443,21 @@ function fill(t){
           .replace(/\{jelzo\}/g, esc(settings.jelzo || "alkoholista"))
           .replace(/\{csoport\}/g, esc(settings.csoport || "…"))
           .replace(/\{tipus\}/g, esc(settings.tipus))
-          .replace(/\{tema\}/g, settings.tema ? esc(settings.tema) : "……………");
+          .replace(/\{tema\}/g, settings.tema ? esc(settings.tema) : "……………")
+          .replace(/\{maitema\}/g, settings.maiTema ? esc(settings.maiTema) : "……………")
+          .replace(/\{felvezeto\}/g, esc(settings.maiFelvezeto || ""));
 }
+/* érzéskör: nincs felvezető, a szó körbemegy */
+function erzeskor(t){ return /érzés/i.test(t || ""); }
+/* a múltkor bemondott „következő” téma és felvezető a mai gyűlésen lesz „mai” */
+function temaGorget(){
+  if(settings.kovTemaNap && settings.kovTemaNap < ma()){
+    settings.maiTema = settings.tema || ""; settings.maiFelvezeto = settings.kovFelvezeto || "";
+    settings.tema = ""; settings.kovFelvezeto = ""; settings.kovTemaNap = "";
+    saveSettings();
+  }
+}
+const ert = v=> typeof v === "function" ? v() : v;
 
 /* téma: auto (a rendszer beállítása szerint) / világos / sötét */
 const TEMA_IKON = {
@@ -498,6 +517,7 @@ function go(id){ while(STEPS[id] && STEPS[id].kihagy && settings.tipus !== "nyit
 function back(){ if(!state.history.length) return; state.current = state.history.pop(); saveSession(); render(); window.scrollTo(0,0); }
 
 function startMeeting(){
+  temaGorget();
   showHome = false; view = null;
   state = { current:"nyitas", history:[], start:Date.now() };
   saveSession(); keepAwake(); render();
@@ -597,7 +617,8 @@ function nevek(){
   return alap.concat(ujNevek.filter(n=>alap.indexOf(n)<0)).sort((a,b)=>a.localeCompare(b,"hu"));
 }
 function nevOpciok(sel, ures){
-  return (ures?`<option value="">${ures}</option>`:"") + nevek().map(n=>`<option${n===sel?" selected":""}>${esc(n)}</option>`).join("")
+  const l = nevek(); if(sel && sel!=="__uj__" && l.indexOf(sel)<0) l.push(sel);
+  return (ures?`<option value="">${ures}</option>`:"") + l.map(n=>`<option${n===sel?" selected":""}>${esc(n)}</option>`).join("")
     + `<option value="__uj__">+ Új név…</option>`;
 }
 /* „+ Új név…” választásakor: név bekérése saját ablakban */
@@ -628,6 +649,7 @@ document.addEventListener("change", e=>{
     });
     sel.value = n; sel.dataset.elozo = n;
     m.classList.remove("on");
+    sel.dispatchEvent(new Event("change", { bubbles:true }));
   };
 });
 document.addEventListener("focusin", e=>{ if(e.target.tagName==="SELECT") e.target.dataset.elozo = e.target.value; });
@@ -860,17 +882,23 @@ function renderGyulesElott(){
 }
 
 function renderGyulesInditas(){
+  temaGorget();
   const zart = settings.tipus === "zárt";
   nezetKeret(zart ? "Zárt gyűlés" : "Nyitott gyűlés", "Gyűlésvezetés", `
     <label class="field"><span>A keresztneved</span><input id="f_nev" value="${esc(settings.nev)}" placeholder="pl. Vili" autocomplete="off"></label>
     ${jelzoValaszto()}
     <label class="field"><span>Csoport (így hangzik el: „az Anonim Alkoholisták <i>…</i> csoportjának”)</span><input id="f_csoport" value="${esc(settings.csoport)}"></label>
-    <label class="field"><span>A következő gyűlés témája (ráér később is)</span><input id="f_tema" value="${esc(settings.tema)}"></label>
+    <label class="field"><span>A mai gyűlés témája</span><input id="f_maitema" value="${esc(settings.maiTema||"")}" autocomplete="off"></label>
+    <label class="field" id="f_felvsor"${erzeskor(settings.maiTema)?' style="display:none"':""}><span>Felvezeti (aki a múlt héten vállalta)</span><select id="f_felv">${nevOpciok(settings.maiFelvezeto||"", "– nem tudom / senki –")}</select></label>
+    <label class="field"><span>A következő gyűlés témája (ráér a gyűlésen is)</span><input id="f_tema" value="${esc(settings.tema)}"></label>
     <label class="field"><span>A gyűlés hossza (perc)</span><input id="f_hossz" type="number" min="15" max="240" step="5" value="${settings.hossz}"></label>
     <p class="muted">Tipp: a jobb felső gombokkal állíthatod a betűméretet és a sötét módot.</p>`,
     `<div class="choices"><button class="btn yes" id="start">Gyűlés indítása</button></div>`);
   const bind = (id,key)=> $(id).addEventListener("input", e=>{ settings[key] = e.target.value.trim(); saveSettings(); });
-  bind("f_nev","nev"); bind("f_csoport","csoport"); bind("f_tema","tema"); jelzoKotes();
+  bind("f_nev","nev"); bind("f_csoport","csoport"); bind("f_tema","tema"); bind("f_maitema","maiTema"); jelzoKotes();
+  $("f_tema").addEventListener("input", ()=>{ settings.kovTemaNap = ma(); saveSettings(); });
+  $("f_maitema").addEventListener("input", ()=>{ $("f_felvsor").style.display = erzeskor(settings.maiTema) ? "none" : ""; });
+  $("f_felv").addEventListener("change", e=>{ if(e.target.value!=="__uj__"){ settings.maiFelvezeto = e.target.value; saveSettings(); } });
   $("f_hossz").addEventListener("input", e=>{ settings.hossz = parseInt(e.target.value)||60; saveSettings(); });
   $("start").onclick = ()=> folyoGyules() ? ask("Új gyűlést kezdesz? Az előző menete elvész.", startMeeting) : startMeeting();
 }
@@ -1573,12 +1601,16 @@ function render(){
     return;
   }
   if(state.current === "_rogzites"){ renderRogzites(); return; }
-  const s = STEPS[state.current];
+  const s0 = STEPS[state.current];
+  const s = Object.assign({}, s0, { say:ert(s0.say), note:ert(s0.note), next:ert(s0.next), nextLabel:ert(s0.nextLabel), inputs:ert(s0.inputs) });
   $("hdrTitle").textContent = s.sec;
   $("bar").style.width = Math.round(100*progress())+"%";
   let h = `<div class="section">${s.sec}</div><h1>${s.title}</h1>`;
   if(s.say) h += `<div class="say">${s.say.map(p=>"<p>"+fill(p)+"</p>").join("")}</div>`;
   if(s.input) h += `<label class="field"><span>${s.input.label}</span><input id="f_in" value="${esc(settings[s.input.key]||"")}"></label>`;
+  if(s.inputs) h += s.inputs.map(x=> x.nev
+    ? `<label class="field"><span>${x.label}</span><select data-skey="${x.key}">${nevOpciok(settings[x.key]||"", "– még senki –")}</select></label>`
+    : `<label class="field"><span>${x.label}</span><input data-skey="${x.key}" value="${esc(settings[x.key]||"")}" autocomplete="off"></label>`).join("");
   if(s.read) [].concat(s.read).forEach(key=>{
     const r = READINGS[key];
     h += `<details class="reading"${s.readOpen?" open":""}><summary>${ikon("irodalom",16)} ${r.title}</summary><div class="body">${
@@ -1593,6 +1625,18 @@ function render(){
       document.querySelector(".say").innerHTML = s.say.map(p=>"<p>"+fill(p)+"</p>").join("");
     });
   }
+  document.querySelectorAll("[data-skey]").forEach(el=>{
+    const k = el.dataset.skey;
+    el.addEventListener(el.tagName==="SELECT" ? "change" : "input", ()=>{
+      if(el.value === "__uj__") return;
+      const regiErzes = erzeskor(settings.tema) + "," + erzeskor(settings.maiTema);
+      settings[k] = el.value.trim();
+      if(k==="tema" || k==="kovFelvezeto") settings.kovTemaNap = ma();
+      saveSettings();
+      if(regiErzes !== erzeskor(settings.tema) + "," + erzeskor(settings.maiTema)){ const y = window.scrollY; render(); window.scrollTo(0,y); return; }
+      const say = ert(s0.say); document.querySelector(".say").innerHTML = say.map(p=>"<p>"+fill(p)+"</p>").join("");
+    });
+  });
   let f = "";
   if(s.yes){
     f += `<div class="choices">
