@@ -449,8 +449,29 @@ function fill(t){
 }
 /* érzéskör: nincs felvezető, a szó körbemegy */
 function erzeskor(t){ return /érzés/i.test(t || ""); }
+/* a táblázat Témák lapja: ha ott frissebb a bejegyzés (más gyűlésvezető telefonjáról), azt vesszük át */
+function temaSzerverrol(){
+  const t = db && db.tema;
+  if(!t || !t.nap || t.nap <= (settings.kovTemaNap || "")) return;
+  settings.maiTema = t.maiTema || ""; settings.maiFelvezeto = t.maiFelvezeto || "";
+  settings.tema = t.tema || ""; settings.kovFelvezeto = t.kovFelvezeto || ""; settings.kovTemaNap = t.nap;
+  saveSettings();
+}
+/* ha ezen a telefonon a gyűlésen sem írtak be semmit, még egyszer megnézzük a táblázatot */
+function temaSzerverrolHaUres(){ if(!settings.maiTema && !settings.tema){ temaSzerverrol(); temaGorget(); } }
+/* és visszafelé: a gyűlésen beírtakat elküldjük, hogy a következő gyűlésvezető is lássa */
+function temaKuld(){
+  if(!kapcs.kod) return;   // csoportkód nélkül csak ezen a telefonon marad
+  const adat = { nap: ma(), maiTema: settings.maiTema||"", maiFelvezeto: settings.maiFelvezeto||"", tema: settings.tema||"", kovFelvezeto: settings.kovFelvezeto||"", ki: settings.nev||"" };
+  if(!adat.maiTema && !adat.tema) return;
+  const k = JSON.stringify(adat); if(k === settings.temaKuldve) return;
+  sor = sor.filter((x,i)=> x.action !== "tema" || (syncFut && i===0));   // csak a legutolsó állapot számít (a már úton lévőt hagyjuk)
+  settings.temaKuldve = k; saveSettings();
+  sorba("tema", { tema: adat }, "Gyűlés témája");
+}
 /* a múltkor bemondott „következő” téma és felvezető a mai gyűlésen lesz „mai” */
 function temaGorget(){
+  temaSzerverrol();
   if(settings.kovTemaNap && settings.kovTemaNap < ma()){
     settings.maiTema = settings.tema || ""; settings.maiFelvezeto = settings.kovFelvezeto || "";
     settings.tema = ""; settings.kovFelvezeto = ""; settings.kovTemaNap = "";
@@ -897,8 +918,9 @@ function renderGyulesInditas(){
   const bind = (id,key)=> $(id).addEventListener("input", e=>{ settings[key] = e.target.value.trim(); saveSettings(); });
   bind("f_nev","nev"); bind("f_csoport","csoport"); bind("f_tema","tema"); bind("f_maitema","maiTema"); jelzoKotes();
   $("f_tema").addEventListener("input", ()=>{ settings.kovTemaNap = ma(); saveSettings(); });
-  $("f_maitema").addEventListener("input", ()=>{ $("f_felvsor").style.display = erzeskor(settings.maiTema) ? "none" : ""; });
-  $("f_felv").addEventListener("change", e=>{ if(e.target.value!=="__uj__"){ settings.maiFelvezeto = e.target.value; saveSettings(); } });
+  $("f_maitema").addEventListener("input", ()=>{ settings.kovTemaNap = ma(); saveSettings(); $("f_felvsor").style.display = erzeskor(settings.maiTema) ? "none" : ""; });
+  $("f_felv").addEventListener("change", e=>{ if(e.target.value!=="__uj__"){ settings.maiFelvezeto = e.target.value; settings.kovTemaNap = ma(); saveSettings(); } });
+  if(kapcs.kod) dbFrissit().catch(()=>{});
   $("f_hossz").addEventListener("input", e=>{ settings.hossz = parseInt(e.target.value)||60; saveSettings(); });
   $("start").onclick = ()=> folyoGyules() ? ask("Új gyűlést kezdesz? Az előző menete elvész.", startMeeting) : startMeeting();
 }
@@ -1631,7 +1653,7 @@ function render(){
       if(el.value === "__uj__") return;
       const regiErzes = erzeskor(settings.tema) + "," + erzeskor(settings.maiTema);
       settings[k] = el.value.trim();
-      if(k==="tema" || k==="kovFelvezeto") settings.kovTemaNap = ma();
+      settings.kovTemaNap = ma();
       saveSettings();
       if(regiErzes !== erzeskor(settings.tema) + "," + erzeskor(settings.maiTema)){ const y = window.scrollY; render(); window.scrollTo(0,y); return; }
       const say = ert(s0.say); document.querySelector(".say").innerHTML = say.map(p=>"<p>"+fill(p)+"</p>").join("");
@@ -1648,7 +1670,7 @@ function render(){
   f += `<button class="back" id="bBack" ${state.history.length?"":"disabled"}>← Vissza</button>`;
   $("foot").innerHTML = f;
   if(s.yes){ $("bYes").onclick = ()=>go(s.yes); $("bNo").onclick = ()=>go(s.no); }
-  else $("bNext").onclick = ()=>go(s.next);
+  else $("bNext").onclick = ()=>{ if(s0.inputs){ temaSzerverrolHaUres(); temaKuld(); } go(s.next); };
   $("bBack").onclick = back;
 }
 
