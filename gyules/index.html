@@ -465,12 +465,32 @@ function kovLgy(){
 }
 /* érzéskör: nincs felvezető, a szó körbemegy */
 function erzeskor(t){ return /érzés/i.test(t || ""); }
+/* a következő (vagy a mai) gyűlés témája és felvezetője */
+function kovetkezoTema(){
+  temaGorget();
+  return maGyulesnap() ? { tema: settings.maiTema, felv: settings.maiFelvezeto } : { tema: settings.tema, felv: settings.kovFelvezeto };
+}
+/* a gyűlés napja (az Időpont(ok) első napja, alapból hétfő): minden témabejegyzés a legutóbbi gyűlésnaphoz tartozik,
+   így egy hétközi próba vagy javítás nem számít külön gyűlésnek */
+function gyulesNapIndex(){
+  const t = db && db.csoport ? String(db.csoport.mezok["Időpont(ok)"]||"") : "";
+  const i = NAPOK.indexOf((t.trim().split(/[\s,;]/)[0]||"").toLowerCase());
+  return i >= 0 ? (i+1) % 7 : 1;   // JS: vasárnap = 0
+}
+function isoNapStr(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function gyNap(iso){
+  const d = iso ? new Date(iso+"T12:00:00") : new Date(); d.setHours(12,0,0,0);
+  d.setDate(d.getDate() - ((d.getDay() - gyulesNapIndex() + 7) % 7));
+  return isoNapStr(d);
+}
+const maGyulesnap = ()=> gyNap() === ma();
+/* régi bejegyzés hétközi napra (próba): egyszer a táblázat állását vesszük át */
 /* a táblázat Témák lapja: ha ott frissebb a bejegyzés (más gyűlésvezető telefonjáról), azt vesszük át */
 function temaSzerverrol(){
   const t = db && db.tema;
-  if(!t || !t.nap || t.nap <= (settings.kovTemaNap || "")) return;
+  if(!t || !t.nap || gyNap(t.nap) <= (settings.kovTemaNap || "")) return;
   settings.maiTema = t.maiTema || ""; settings.maiFelvezeto = t.maiFelvezeto || "";
-  settings.tema = t.tema || ""; settings.kovFelvezeto = t.kovFelvezeto || ""; settings.kovTemaNap = t.nap;
+  settings.tema = t.tema || ""; settings.kovFelvezeto = t.kovFelvezeto || ""; settings.kovTemaNap = gyNap(t.nap);
   saveSettings();
 }
 /* ha ezen a telefonon a gyűlésen sem írtak be semmit, még egyszer megnézzük a táblázatot */
@@ -478,7 +498,7 @@ function temaSzerverrolHaUres(){ if(!settings.maiTema && !settings.tema){ temaSz
 /* és visszafelé: a gyűlésen beírtakat elküldjük, hogy a következő gyűlésvezető is lássa */
 function temaKuld(){
   if(!kapcs.kod) return;   // csoportkód nélkül csak ezen a telefonon marad
-  const adat = { nap: ma(), maiTema: settings.maiTema||"", maiFelvezeto: settings.maiFelvezeto||"", tema: settings.tema||"", kovFelvezeto: settings.kovFelvezeto||"", ki: settings.nev||"" };
+  const adat = { nap: gyNap(), maiTema: settings.maiTema||"", maiFelvezeto: settings.maiFelvezeto||"", tema: settings.tema||"", kovFelvezeto: settings.kovFelvezeto||"", ki: settings.nev||"" };
   if(!adat.maiTema && !adat.tema) return;
   const k = JSON.stringify(adat); if(k === settings.temaKuldve) return;
   sor = sor.filter((x,i)=> x.action !== "tema" || (syncFut && i===0));   // csak a legutolsó állapot számít (a már úton lévőt hagyjuk)
@@ -488,7 +508,7 @@ function temaKuld(){
 /* a múltkor bemondott „következő” téma és felvezető a mai gyűlésen lesz „mai” */
 function temaGorget(){
   temaSzerverrol();
-  if(settings.kovTemaNap && settings.kovTemaNap < ma()){
+  if(settings.kovTemaNap && settings.kovTemaNap < gyNap()){
     settings.maiTema = settings.tema || ""; settings.maiFelvezeto = settings.kovFelvezeto || "";
     settings.tema = ""; settings.kovFelvezeto = ""; settings.kovTemaNap = "";
     saveSettings();
@@ -973,6 +993,7 @@ function renderMGyules(){
   nezetKeret("Gyűlésvezetés", "Mindenki megtekintheti", `
     ${fut?`<button class="banner" id="g_foly">Folyamatban lévő gyűlés – <b>folytatás</b> →</button>`:""}
     ${gyulesInfo(maiHetfo(), "A Gyűléseink szerint a következő gyűlés")}
+    ${(()=>{ const k = kovetkezoTema(); return k.tema ? `<p class="note">A ${maGyulesnap()?"mai":"következő"} gyűlés témája: <b>${esc(k.tema)}</b>${k.felv && !erzeskor(k.tema) ? ` – felvezeti: <b>${esc(k.felv)}</b>` : ""}</p>` : ""; })()}
     ${menuGombok([
       { v:"gyules_elott", cim:"Gyűlés előtt…", al:"ellenőrző lista" },
       { v:"gyules_inditas", cim:"Zárt gyűlés", al:"csak alkoholisták" },
@@ -1015,9 +1036,9 @@ function renderGyulesInditas(){
     `<div class="choices"><button class="btn yes" id="start">Gyűlés indítása</button></div>`);
   const bind = (id,key)=> $(id).addEventListener("input", e=>{ settings[key] = e.target.value.trim(); saveSettings(); });
   bind("f_nev","nev"); bind("f_csoport","csoport"); bind("f_tema","tema"); bind("f_maitema","maiTema"); jelzoKotes();
-  $("f_tema").addEventListener("input", ()=>{ settings.kovTemaNap = ma(); saveSettings(); });
-  $("f_maitema").addEventListener("input", ()=>{ settings.kovTemaNap = ma(); saveSettings(); $("f_felvsor").style.display = erzeskor(settings.maiTema) ? "none" : ""; });
-  $("f_felv").addEventListener("change", e=>{ if(e.target.value!=="__uj__"){ settings.maiFelvezeto = e.target.value; settings.kovTemaNap = ma(); saveSettings(); } });
+  $("f_tema").addEventListener("input", ()=>{ settings.kovTemaNap = gyNap(); saveSettings(); });
+  $("f_maitema").addEventListener("input", ()=>{ settings.kovTemaNap = gyNap(); saveSettings(); $("f_felvsor").style.display = erzeskor(settings.maiTema) ? "none" : ""; });
+  $("f_felv").addEventListener("change", e=>{ if(e.target.value!=="__uj__"){ settings.maiFelvezeto = e.target.value; settings.kovTemaNap = gyNap(); saveSettings(); } });
   if(kapcs.kod) dbFrissit().catch(()=>{});
   $("f_hossz").addEventListener("input", e=>{ settings.hossz = parseInt(e.target.value)||60; saveSettings(); });
   $("start").onclick = ()=> folyoGyules() ? ask("Új gyűlést kezdesz? Az előző menete elvész.", startMeeting) : startMeeting();
@@ -1805,7 +1826,7 @@ function render(){
       if(el.value === "__uj__") return;
       const regiErzes = erzeskor(settings.tema) + "," + erzeskor(settings.maiTema);
       settings[k] = el.value.trim();
-      settings.kovTemaNap = ma();
+      settings.kovTemaNap = gyNap();
       saveSettings();
       if(regiErzes !== erzeskor(settings.tema) + "," + erzeskor(settings.maiTema)){ const y = window.scrollY; render(); window.scrollTo(0,y); return; }
       const say = ert(s0.say); document.querySelector(".say").innerHTML = say.map(p=>"<p>"+fill(p)+"</p>").join("");
@@ -2100,6 +2121,8 @@ $("darkBtn").onclick = ()=>{ settings.szin = { auto:"vilagos", vilagos:"sotet", 
 
 if(settings.tipus !== "zárt" && settings.tipus !== "nyitott"){ settings.tipus = "nyitott"; saveSettings(); }
 applyLook();
+/* régi témabejegyzés hétközi napra (próba): egyszer a táblázat állását vesszük át */
+if(settings.kovTemaNap && !settings.temaV2){ if(gyNap(settings.kovTemaNap) !== settings.kovTemaNap) settings.kovTemaNap = ""; settings.temaV2 = 1; saveSettings(); }
 render();
 updateSorJelzo();
 szinkron();
