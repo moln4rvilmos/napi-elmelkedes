@@ -345,7 +345,8 @@ const STEPS = {
     note:"Várd meg a felolvasást.", read:"hagyomanyok12", next:"kovtema" },
 
   kovtema: { sec:"Téma", title:"A következő gyűlés témája",
-    say:()=> ["A következő gyűlésünk témája: <b>{tema}</b>."].concat(erzeskor(settings.tema) ? [] : ["<span class='q'>Ki vállalja a téma felvezetését?</span>"]),
+    say:()=> ["A következő gyűlésünk témája: <b>{tema}</b>."].concat(erzeskor(settings.tema) ? [] : ["<span class='q'>Ki vállalja a téma felvezetését?</span>"],
+      kovLgy() ? ["A jövő heti gyűlés előtt <b>17 órától lelkiismereti gyűlés</b> lesz. Megkérek mindenkit, hogy aki tud, vegyen részt a csoportunk munkájában!"] : []),
     inputs:()=> [{ key:"tema", label:"Következő gyűlés témája" }].concat(erzeskor(settings.tema) ? [] : [{ key:"kovFelvezeto", label:"Felvezeti", nev:true }]),
     note:()=> erzeskor(settings.tema) ? "Érzéskörnél nem kérdezel rá a felvezetésre." : "Ha valaki vállalja, válaszd ki a nevét – jövő héten az app ezt mondja be.",
     next:"temaatadas" },
@@ -446,6 +447,13 @@ function fill(t){
           .replace(/\{tema\}/g, settings.tema ? esc(settings.tema) : "……………")
           .replace(/\{maitema\}/g, settings.maiTema ? esc(settings.maiTema) : "……………")
           .replace(/\{felvezeto\}/g, esc(settings.maiFelvezeto || ""));
+}
+/* a következő gyűlés (egy hét múlva) a hónap utolsó hétfője-e – akkor előtte LGY van */
+function kovLgy(){
+  const d = new Date(); d.setHours(12,0,0,0);
+  d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7));   // a következő hétfő
+  const utana = new Date(d); utana.setDate(d.getDate() + 7);
+  return utana.getMonth() !== d.getMonth();
 }
 /* érzéskör: nincs felvezető, a szó körbemegy */
 function erzeskor(t){ return /érzés/i.test(t || ""); }
