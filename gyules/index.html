@@ -1062,7 +1062,7 @@ function renderMIrodalom(){
     { v:"konyvek", cim:"Könyvek", al:"árlista" },
     { v:"pamfletek", cim:"Pamfletek", al:"árlista" },
     vanJog("eladas") && { v:"eladas", cim:"Irodalomeladás", al:"pénztáros, irodalomfelelős" },
-    kapcs.kod && { v:"keszlet", cim:"Készlet", al: vanJog("keszlet") ? "darabszámok, beszerzés" : "darabszámok" },
+    vanJog("keszlet","erem","eladas") && { v:"keszlet", cim:"Készlet", al: vanJog("keszlet") ? "érmék is · beszerzés, korrekció" : "érmék is · átadás" },
     vanJog("keszlet") && { v:"leltar", cim:"Leltár", al:"irodalom- és érmefelelős", honnan:"m:irodalom" }
   ].filter(Boolean)));
   menuKotes();
