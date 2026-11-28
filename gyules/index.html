@@ -114,6 +114,9 @@ a{color:var(--blue2)}
 .osszegzo{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:.8em}
 .lepesek{font-size:12px;color:var(--muted);margin-bottom:4px}
 .msg.ok{color:var(--green)} .msg.err,.errtxt{color:#c0392b}
+.belepfej{display:flex;align-items:center;gap:14px;margin:6px 0 18px}
+.belepfej .logo{width:64px;height:64px;border-radius:16px}
+.kivagyok{margin:-4px 0 12px;display:flex;align-items:center;gap:6px}
 .home{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0}
 .home button{font:inherit;font-weight:700;font-size:.95em;padding:22px 8px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:110px}
 .home button .i{display:block;margin-bottom:6px;color:var(--green)}
@@ -800,26 +803,103 @@ function menuGombok(lista){
 function menuKotes(){ document.querySelectorAll("[data-go]").forEach(b=> b.onclick = ()=> megy(b.dataset.go, b.dataset.h)); }
 
 /* ---------- KEZDŐLAP ---------- */
+/* belépéskor választható szolgálatok: a csoportkódosok a tagszintet kapják, a többiek a saját kódjukkal lépnek be */
+const SZOLGALATOK = [
+  { n:"Tag", csoport:true }, { n:"Gyűlésvezető" }, { n:"Titkár" }, { n:"Pénztáros" }, { n:"Irodalom- és érmefelelős" },
+  { n:"Telefonszolgálat", csoport:true }, { n:"Üzenetátadás", csoport:true }, { n:"Adminisztrátor" }
+];
+const szolgAdat = n=> SZOLGALATOK.find(x=>x.n===n) || SZOLGALATOK[0];
+const SZOLG_TERULET = { "Gyűlésvezető":"gyules", "Titkár":"titkar", "Pénztáros":"penztar", "Irodalom- és érmefelelős":"irodalom", "Adminisztrátor":"gyules" };
+function szerepek(){ return kapcs.pin && kapcs.jog ? kapcs.jog.split(/[,;]+/).map(x=>x.trim()).filter(Boolean) : []; }
+function kiVagyok(){ const sz = szerepek(); return sz.length ? sz.join(", ") : (settings.szolg && szolgAdat(settings.szolg).csoport ? settings.szolg : "Tag"); }
+const vanJog = (...m)=> kapcs.pin && kapcs.jogok && m.some(x=> kapcs.jogok.indexOf(x) >= 0);
+function teruletek(){
+  const l = [
+    { k:"gyules", v:"m:gyules", cim:"Gyűlésvezetés" },
+    { k:"irodalom", v:"m:irodalom", cim:"Irodalom, érme" },
+    vanJog("naplo","penzszamolas") && { k:"penztar", v:"m:penztar", cim:"Pénztár" },
+    vanJog("tarsak","csoport","adatlap") && { k:"titkar", v:"m:titkar", cim:"Titkár" },
+    { k:"tarsaim", v:"tarsaim", cim:"Társaim" }
+  ].filter(Boolean);
+  const elso = SZOLG_TERULET[settings.szolg];   // a választott szolgálat kerül előre
+  if(elso){ const i = l.findIndex(x=>x.k===elso); if(i > 0) l.unshift(l.splice(i,1)[0]); }
+  return l;
+}
 function renderHome(){
   $("hdrTitle").textContent = "DunAA";
   $("bar").style.width = "0";
   const fut = folyoGyules();
+  const banner = fut ? `<button class="banner" id="h_foly">Folyamatban lévő gyűlés – <b>folytatás</b> →</button>` : "";
+  if(!kapcs.kod){ renderKezdoBelepes(banner); if(fut) $("h_foly").onclick = folytat; return; }
+  const l = teruletek();
   $("main").innerHTML = `
     <div class="section">Anonim Alkoholisták · ${esc(settings.csoport)}</div>
     <h1>Szia${settings.nev?", "+esc(settings.nev):""}!</h1>
-    ${fut?`<button class="banner" id="h_foly">Folyamatban lévő gyűlés – <b>folytatás</b> →</button>`:""}
-    <div class="home">
-      <button data-go="m:gyules"><span class="i">${ikon("gyules")}</span>Gyűlésvezetés</button>
-      <button data-go="m:irodalom"><span class="i">${ikon("irodalom")}</span>Irodalom, érme</button>
-      <button data-go="m:penztar"><span class="i">${ikon("penztar")}</span>Pénztár</button>
-      <button data-go="m:titkar"><span class="i">${ikon("titkar")}</span>Titkár</button>
-      <button data-go="tarsaim" class="szeles"><span class="i">${ikon("tarsaim")}</span>Társaim</button>
-    </div>`;
-  $("foot").innerHTML = `<button class="back" id="h_hozz">${ikon("zar",16)} Hozzáférés · ${kapcs.kod ? (kapcs.en ? `${esc(kapcs.en)} (${esc(kapcs.jog)})` : "csoportkóddal belépve") : "nincs belépve"}${sor.length?` · ${sor.length} vár`:""}</button>`;
+    <p class="muted kivagyok">${ikon("zar",14)} ${esc(kiVagyok())}</p>
+    ${banner}
+    <div class="home">${l.map((t,i)=>`<button data-go="${t.v}"${l.length%2 && i===l.length-1?' class="szeles"':""}><span class="i">${ikon(t.k)}</span>${t.cim}</button>`).join("")}</div>`;
+  $("foot").innerHTML = `<button class="back" id="h_hozz">${ikon("zar",16)} Hozzáférés · kilépés${sor.length?` · ${sor.length} vár`:""}</button>`;
   menuKotes();
   $("h_hozz").onclick = ()=> megy("hozzaferes");
-  if(fut) $("h_foly").onclick = ()=>{ showHome = false; view = null; keepAwake(); render(); };
+  if(fut) $("h_foly").onclick = folytat;
   tick();
+}
+function folytat(){ showHome = false; view = null; keepAwake(); render(); }
+
+/* belépés a kezdőlapon: név, szolgálat, kód */
+function renderKezdoBelepes(banner){
+  const sz = szolgAdat(settings.szolg);
+  $("main").innerHTML = `
+    <div class="belepfej"><img src="icon-192.png" alt="" class="logo"><div><div class="section">Anonim Alkoholisták</div><b>${esc(settings.csoport)}</b></div></div>
+    ${banner}
+    <label class="field"><span>Neved</span><input id="k_nev" value="${esc(settings.nev||"")}" autocomplete="off" placeholder="keresztnév"></label>
+    <label class="field"><span>Szolgálatod</span><select id="k_szolg">${SZOLGALATOK.map(x=>`<option${x.n===sz.n?" selected":""}>${esc(x.n)}</option>`).join("")}</select></label>
+    <label class="field"><span id="k_kodcim">${sz.csoport ? "Csoportkód" : "Saját kódod"}</span><input id="k_kod" type="password" inputmode="${sz.csoport?"text":"numeric"}" autocomplete="off" autocapitalize="off"></label>
+    <p class="note" id="k_tipp">${sz.csoport ? "A csoportkódot a gyűlésen kapod meg." : "A szolgálatodhoz tartozó saját kódod."} Elég egyszer beírni, ez a telefon megjegyzi.</p>
+    <div id="k_msg" class="msg"></div>
+    <div class="row" style="margin-top:18px"><button class="back" id="k_gyules">Gyűlésvezetés belépés nélkül</button><button class="back" id="k_ar">Árlista</button></div>`;
+  $("foot").innerHTML = `<div class="choices"><button class="btn yes" id="k_be">Belépés</button></div>`;
+  $("k_nev").oninput = e=>{ settings.nev = e.target.value.trim(); saveSettings(); };
+  $("k_szolg").onchange = e=>{
+    settings.szolg = e.target.value; saveSettings();
+    const cs = szolgAdat(settings.szolg).csoport;
+    $("k_kodcim").textContent = cs ? "Csoportkód" : "Saját kódod";
+    $("k_kod").inputMode = cs ? "text" : "numeric";
+    $("k_tipp").textContent = (cs ? "A csoportkódot a gyűlésen kapod meg." : "A szolgálatodhoz tartozó saját kódod.") + " Elég egyszer beírni, ez a telefon megjegyzi.";
+  };
+  $("k_gyules").onclick = ()=> megy("m:gyules");
+  $("k_ar").onclick = ()=> megy("m:irodalom");
+  const be = async ()=>{
+    const kod = ($("k_kod").value||"").trim(), szolg = $("k_szolg").value, cs = szolgAdat(szolg).csoport;
+    if(!settings.nev) return uzen("k_msg","Írd be a neved.",false);
+    if(!kod) return uzen("k_msg", cs ? "Írd be a csoportkódot." : "Írd be a saját kódodat.", false);
+    uzen("k_msg","Ellenőrzés…",true); $("k_be").disabled = true;
+    try{
+      if(cs){
+        const j = await hivas({ action:"belepes", kod });
+        Object.assign(kapcs, { kod, pin:"", en:"", jog:"", jogok:[] });
+        db = j;
+      } else {
+        const j = await hivas({ action:"szolgalatBelepes", pin:kod });
+        const sz = String(j.jog||"").split(/[,;]+/).map(x=>x.trim());
+        if(sz.indexOf(szolg) < 0 && sz.indexOf("Adminisztrátor") < 0){
+          $("k_be").disabled = false;
+          return uzen("k_msg", `Ez a kód ${esc(j.nev)} kódja (${esc(j.jog)}), nem ${esc(szolg.toLowerCase())}i. Válaszd a saját szolgálatodat.`, false);
+        }
+        Object.assign(kapcs, { kod:j.kod, pin:kod, en:j.nev, jog:j.jog, jogok:j.jogok||[] });
+        delete j.kod; db = j;
+      }
+      saveKapcs(); settings.szolg = szolg; saveSettings();
+      db.helyiIdo = Date.now(); saveDb();
+      jelez("Beléptél.");
+      render(); window.scrollTo(0,0);
+    }catch(e){
+      uzen("k_msg", esc(e.message) + (cs && /csoportkód/i.test(e.message) ? " Ha szolgálattevő vagy, a saját szolgálatodat válaszd." : ""), false);
+      $("k_be").disabled = false;
+    }
+  };
+  $("k_be").onclick = be;
+  $("k_kod").onkeydown = e=>{ if(e.key==="Enter") be(); };
 }
 
 /* ---------- BELÉPÉS (csoportkód) ---------- */
@@ -862,7 +942,7 @@ function renderHozzaferes(){
     </div></details><div id="z_msg" class="msg"></div>`,
     kapcs.kod?`<div class="choices"><button class="btn next" id="z_friss">Adatok frissítése most</button></div>`:"");
   if($("z_kilep")) $("z_kilep").onclick = ()=> ask("Kilépsz ezen a telefonon? Legközelebb újra be kell írni a csoportkódot (és a PIN-t).", kilep);
-  if($("z_be")) $("z_be").onclick = ()=>{ renderBelepes(); $("vVissza").textContent = "← Vissza"; $("vVissza").onclick = ()=> megy("hozzaferes"); };
+  if($("z_be")) $("z_be").onclick = ()=> megy(null);   // a belépés a kezdőlapon van
   if($("z_pin")) $("z_pin").onclick = ()=> ask("Törlöd a PIN-kódot erről a telefonról?", ()=>{ Object.assign(kapcs,{pin:"",en:"",jog:"",jogok:[]}); saveKapcs(); render(); });
   if($("z_sor")) $("z_sor").onclick = ()=> megy("sor");
   $("z_urlment").onclick = ()=>{ kapcs.url = $("z_url").value.trim() || DEFAULT_URL; saveKapcs(); uzen("z_msg","Mentve.",true); };
