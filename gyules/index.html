@@ -1061,10 +1061,10 @@ function renderMIrodalom(){
   nezetKeret("Irodalom, érme", "Könyvek, pamfletek, érmék", menuGombok([
     { v:"konyvek", cim:"Könyvek", al:"árlista" },
     { v:"pamfletek", cim:"Pamfletek", al:"árlista" },
-    { v:"eladas", cim:"Irodalomeladás", al:"pénztáros, irodalomfelelős" },
-    { v:"keszlet", cim:"Készlet", al:"darabszámok, beszerzés" },
-    { v:"leltar", cim:"Leltár", al:"irodalom- és érmefelelős", honnan:"m:irodalom" }
-  ]));
+    vanJog("eladas") && { v:"eladas", cim:"Irodalomeladás", al:"pénztáros, irodalomfelelős" },
+    kapcs.kod && { v:"keszlet", cim:"Készlet", al: vanJog("keszlet") ? "darabszámok, beszerzés" : "darabszámok" },
+    vanJog("keszlet") && { v:"leltar", cim:"Leltár", al:"irodalom- és érmefelelős", honnan:"m:irodalom" }
+  ].filter(Boolean)));
   menuKotes();
 }
 function irodalomLista(){
@@ -1141,6 +1141,7 @@ const FAJTA_SOR = ["Könyv","Pamflet","Érme"];
 function fajtak(){ const f = db ? [...new Set(db.keszlet.map(k=>k.fajta).filter(Boolean))] : FAJTA_SOR;
   return f.sort((a,b)=> (FAJTA_SOR.indexOf(a)<0?99:FAJTA_SOR.indexOf(a)) - (FAJTA_SOR.indexOf(b)<0?99:FAJTA_SOR.indexOf(b)) || a.localeCompare(b,"hu")); }
 function renderKeszlet(){
+  const kezel = vanJog("keszlet","erem","eladas");   // tagként csak nézni lehet
   const lista = db ? db.keszlet.filter(k=> k.fajta===kFajta && (!kSzuro || k.cikk.toLowerCase().indexOf(kSzuro.toLowerCase())>=0)) : [];
   const ertek = db ? db.keszlet.filter(k=>k.fajta===kFajta).reduce((s,k)=>s+(k.ar||0)*Math.max(k.db,0),0) : 0;
   nezetKeret("Készlet", "Irodalom és érmék", `
@@ -1150,12 +1151,13 @@ function renderKeszlet(){
     <input id="k_szuro" class="search" placeholder="Keresés…" value="${esc(kSzuro)}">
     <div id="k_lista">${lista.map(k=>`<div class="item" data-c="${esc(k.cikk)}"><div class="grow">${esc(k.cikk)}<br>
       <span class="muted">${k.ar!=null?ft(k.ar):"ár nélkül"}${k.megj?" · "+esc(k.megj):""}</span></div><div class="db ${k.db<=0?"zero":""}">${k.db}</div></div>`).join("") || `<p class="muted">Nincs találat.</p>`}</div>
-    <p class="note">Egy tételre koppintva: beszerzés, ajándék, javítás (irodalom- és érmefelelős).</p>`,
-    `<div class="choices"><button class="btn next" id="k_leltar">Leltár</button></div>`);
+    ${kezel ? `<p class="note">Egy tételre koppintva: beszerzés, ajándék, korrekció (irodalom- és érmefelelős).</p>` : ""}`,
+    vanJog("keszlet") ? `<div class="choices"><button class="btn next" id="k_leltar">Leltár</button></div>` : "");
   document.querySelectorAll("[data-f]").forEach(b=> b.onclick = ()=>{ kFajta = b.dataset.f; render(); });
   $("k_szuro").oninput = e=>{ kSzuro = e.target.value; const pos = e.target.selectionStart; render(); const s=$("k_szuro"); s.focus(); s.setSelectionRange(pos,pos); };
-  document.querySelectorAll("#k_lista .item").forEach(el=> el.onclick = ()=> cikkPanel(db.keszlet.find(k=>k.cikk===el.dataset.c)));
-  $("k_leltar").onclick = ()=> megy("leltar", "keszlet");
+  if(kezel) document.querySelectorAll("#k_lista .item").forEach(el=> el.onclick = ()=> cikkPanel(db.keszlet.find(k=>k.cikk===el.dataset.c)));
+  else document.querySelectorAll("#k_lista .item").forEach(el=> el.style.cursor = "default");
+  if($("k_leltar")) $("k_leltar").onclick = ()=> megy("leltar", "keszlet");
 }
 function cikkPanel(k){
   const erme = k.fajta === "Érme";
@@ -1635,12 +1637,12 @@ function renderTarsaim(){
         ${tel?`<br><a href="tel:+${esc(dig)}">${esc(tel)}</a>`:""}
         ${t.email?`<br><a href="mailto:${esc(t.email)}">${esc(t.email)}</a>`:""}
         ${t.jozan?`<br><span class="muted">Első józan nap: ${esc(hosszuDatum(t.jozan))}${jozanIdo(t.jozan)?` (${esc(jozanIdo(t.jozan))})`:""}</span>`:""}
-      </div><button class="mini" data-sz="${i}">Szerk.</button></div>`; }).join("") || `<p class="muted">Betöltés…</p>`}</div>
-    <p class="note">Szerkeszteni a titkár (és az adminisztrátor) tud – a „Szerk.” gombra a PIN-jét kéri.</p>`,
-    `<div class="choices"><button class="btn next" id="t_uj">+ Új társ</button></div>`);
+      </div>${vanJog("tarsak")?`<button class="mini" data-sz="${i}">Szerk.</button>`:""}</div>`; }).join("") || `<p class="muted">Betöltés…</p>`}</div>
+    ${vanJog("tarsak") ? "" : `<p class="note">A listát a titkár szerkeszti.</p>`}`,
+    vanJog("tarsak") ? `<div class="choices"><button class="btn next" id="t_uj">+ Új társ</button></div>` : "");
   $("t_kereso").oninput = e=>{ const q = e.target.value.trim().toLowerCase(); document.querySelectorAll("#t_lista .item").forEach(x=> x.style.display = !q || x.dataset.q.indexOf(q)>=0 ? "" : "none"); };
   document.querySelectorAll("[data-sz]").forEach(b=> b.onclick = ()=> pinKell("tarsak", ()=>{ tSzerk = Object.assign({}, lista[+b.dataset.sz], { regiNev: lista[+b.dataset.sz].nev }); megy("tars_szerk"); }));
-  $("t_uj").onclick = ()=> pinKell("tarsak", ()=>{ tSzerk = { nev:"", szolgalat:"", tag:"igen", telefon:"", email:"", jozan:"", megj:"", regiNev:"" }; megy("tars_szerk"); });
+  if($("t_uj")) $("t_uj").onclick = ()=> pinKell("tarsak", ()=>{ tSzerk = { nev:"", szolgalat:"", tag:"igen", telefon:"", email:"", jozan:"", megj:"", regiNev:"" }; megy("tars_szerk"); });
 }
 function renderTarsSzerk(){
   if(!tSzerk) return megy("tarsaim");
