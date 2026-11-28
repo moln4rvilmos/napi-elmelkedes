@@ -180,6 +180,10 @@ a{color:var(--blue2)}
 .idosor select{flex:1;min-width:7em}
 .adgomb{gap:8px;margin-bottom:8px} .adgomb .back{margin:0;padding:10px 6px}
 .adgomb .kuldgomb{font-weight:700;border-color:var(--green);color:var(--green)}
+.tiles button.ajanlott{border:2px solid var(--green)}
+.lgy-tarsak .tsor{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.lgy-tarsak select{font:inherit;font-size:.85em;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);max-width:60%}
+.pont.kapcsolo{cursor:pointer} .pont.kapcsolo input{width:22px;height:22px}
 .eltero{border:2px solid #c0392b;border-radius:12px;padding:10px 12px;margin:0 0 14px;font-size:.85em}
 .eltero ul{margin:6px 0 0;padding-left:18px} .eltero s{color:var(--muted)}
 .kodsor .row{gap:6px} .kodsor .row select{min-width:0}
@@ -351,7 +355,8 @@ const STEPS = {
     say:()=> ["A következő gyűlésünk témája: <b>{tema}</b>."].concat(erzeskor(settings.tema) ? [] : ["<span class='q'>Ki vállalja a téma felvezetését?</span>"],
       kovLgy() ? ["A jövő heti gyűlés előtt <b>17 órától lelkiismereti gyűlés</b> lesz. Megkérek mindenkit, hogy aki tud, vegyen részt a csoportunk munkájában!"] : []),
     inputs:()=> [{ key:"tema", label:"Következő gyűlés témája" }].concat(erzeskor(settings.tema) ? [] : [{ key:"kovFelvezeto", label:"Felvezeti", nev:true }]),
-    note:()=> erzeskor(settings.tema) ? "Érzéskörnél nem kérdezel rá a felvezetésre." : "Ha valaki vállalja, válaszd ki a nevét – jövő héten az app ezt mondja be.",
+    note:()=> (()=>{ const n = napKodjai(kovHetfo()); return n.kodok.length ? `A Gyűléseink szerint jövő héten: <b>${esc(kodNevek(n.kodok))}</b>.<br>` : ""; })()
+      + (erzeskor(settings.tema) ? "Érzéskörnél nem kérdezel rá a felvezetésre." : "Ha valaki vállalja, válaszd ki a nevét – jövő héten az app ezt mondja be."),
     next:"temaatadas" },
 
   temaatadas: { sec:"Téma", title:"A mai téma",
@@ -689,9 +694,9 @@ document.addEventListener("focusin", e=>{ if(e.target.tagName==="SELECT") e.targ
 /* =====================================================================
    PIN – csak akkor kéri, amikor szükség van rá; utána a telefon megjegyzi
    ===================================================================== */
-const JOG_NEV = { adatlap:"az adatlap elküldése", csoport:"a csoportadatok módosítása", naplo:"pénztári rögzítés", keszlet:"készletkezelés", eladas:"irodalomeladás", penzszamolas:"pénzszámolás", tarsak:"a Társaim szerkesztése", erem:"érmeátadás" };
+const JOG_NEV = { gyuleseink:"a Gyűléseink szerkesztése", adatlap:"az adatlap elküldése", csoport:"a csoportadatok módosítása", naplo:"pénztári rögzítés", keszlet:"készletkezelés", eladas:"irodalomeladás", penzszamolas:"pénzszámolás", tarsak:"a Társaim szerkesztése", erem:"érmeátadás" };
 function joga(muvelet){ return kapcs.pin && kapcs.jogok && kapcs.jogok.indexOf(muvelet) >= 0; }
-function pinKell(muveletek, tovabb){
+function pinKell(muveletek, tovabb, megse){
   muveletek = [].concat(muveletek);
   const jo = muveletek.find(m=> joga(m));
   if(jo) return tovabb(jo);
@@ -702,7 +707,7 @@ function pinKell(muveletek, tovabb){
   $("modal").classList.add("on");
   setTimeout(()=>$("pk_pin") && $("pk_pin").focus(), 50);
   const zar = ()=>{ $("modal").classList.remove("on"); $("modalYes").textContent = "Igen"; };
-  $("modalNo").onclick = zar;
+  $("modalNo").onclick = ()=>{ zar(); if(megse) megse(); };
   const be = async ()=>{
     const pin = ($("pk_pin").value||"").trim();
     if(!pin) return uzen("pk_msg","Írd be a PIN-kódot.",false);
@@ -768,7 +773,7 @@ const SZULO = {
   gyules_elott:"m:gyules", gyules_inditas:"m:gyules",
   konyvek:"m:irodalom", pamfletek:"m:irodalom", eladas:"m:irodalom", keszlet:"m:irodalom", leltar:"keszlet",
   h7:"m:penztar", egyeb_be:"m:penztar", egyeb_ki:"m:penztar", szamolas:"m:penztar", egyenleg:"m:penztar", naplo:"m:penztar",
-  lgy:"m:titkar", adatlap:"m:titkar", tars_szerk:"tarsaim"
+  lgy:"m:titkar", adatlap:"m:titkar", tars_szerk:"tarsaim", gyuleseink:"m:titkar"
 };
 let honnan = {};   // ha egy nézetbe máshonnan jöttünk (pl. Titkár → Készlet), oda megyünk vissza
 function megy(v, h){ if(h) honnan[v] = h; view = v; showHome = !v; render(); window.scrollTo(0,0); }
@@ -967,15 +972,20 @@ function renderMGyules(){
   const fut = folyoGyules();
   nezetKeret("Gyűlésvezetés", "Mindenki megtekintheti", `
     ${fut?`<button class="banner" id="g_foly">Folyamatban lévő gyűlés – <b>folytatás</b> →</button>`:""}
+    ${gyulesInfo(maiHetfo(), "A Gyűléseink szerint a következő gyűlés")}
     ${menuGombok([
       { v:"gyules_elott", cim:"Gyűlés előtt…", al:"ellenőrző lista" },
       { v:"gyules_inditas", cim:"Zárt gyűlés", al:"csak alkoholisták" },
-      { v:"gyules_inditas", cim:"Nyitott gyűlés", al:"érdeklődők is" }
+      { v:"gyules_inditas", cim:"Nyitott gyűlés", al:"érdeklődők is" },
+      { v:"gyuleseink", cim:"Gyűléseink", al:"a hónap gyűlései", honnan:"m:gyules" }
     ])}`);
+  { const k = napKodjai(maiHetfo()).kodok, b = document.querySelectorAll("[data-go]");
+    if(k.indexOf("Z")>=0) b[1].classList.add("ajanlott"); else if(k.indexOf("NY")>=0) b[2].classList.add("ajanlott"); }
   const gombok = document.querySelectorAll("[data-go]");
   gombok[1].onclick = ()=>{ settings.tipus = "zárt"; saveSettings(); megy("gyules_inditas"); };
   gombok[2].onclick = ()=>{ settings.tipus = "nyitott"; saveSettings(); megy("gyules_inditas"); };
   gombok[0].onclick = ()=> megy("gyules_elott");
+  gombok[3].onclick = ()=> megy("gyuleseink", "m:gyules");
   if(fut) $("g_foly").onclick = ()=>{ showHome = false; view = null; keepAwake(); render(); };
 }
 
@@ -1399,6 +1409,7 @@ function renderNaplo(){
 function renderMTitkar(){
   nezetKeret("Titkár", "Mindenki láthatja, a titkár szerkeszti", menuGombok([
     { v:"lgy", cim:"Lelkiismereti gyűlés", al: lgy ? "folyamatban" : "vezetés, jegyzetek" },
+    { v:"gyuleseink", cim:"Gyűléseink", al:"a hónap gyűlései", honnan:"m:titkar" },
     { v:"adatlap", cim:"Adatlap", al:"KSZI, PannonAA" },
     { v:"tarsaim", cim:"Társaim", al:"névjegyzék", honnan:"m:titkar" },
     { v:"keszlet", cim:"Készlet", al:"→ Irodalom", honnan:"m:titkar" },
@@ -1413,11 +1424,12 @@ const GY_KODOK = [
   { k:"É",  n:"Érzésgyűlés (érzéskör)" }, { k:"I", n:"Irodalomgyűlés (AA-irodalom)" }
 ];
 const GY_MELYIK = [ { v:"", n:"Minden gyűlés" }, { v:"1", n:"Minden hónap 1. gyűlése" }, { v:"2", n:"Minden hónap 2. gyűlése" },
-  { v:"3", n:"Minden hónap 3. gyűlése" }, { v:"4", n:"Minden hónap 4. gyűlése" }, { v:"u", n:"Minden hónap utolsó gyűlése" } ];
+  { v:"3", n:"Minden hónap 3. gyűlése" }, { v:"4", n:"Minden hónap 4. gyűlése" }, { v:"5", n:"Minden hónap 5. gyűlése (ha van)" },
+  { v:"u", n:"Minden hónap utolsó gyűlése" } ];
 /* táblázatban így tároljuk (ember is olvassa): „Minden: Z; 1.: NY, I; utolsó: H” */
 function kodSorokBol(szoveg){
   return String(szoveg||"").split(";").map(x=>x.trim()).filter(Boolean).map(x=>{
-    const m = /^(minden|[1-4]\.|utolsó)\s*:\s*(.*)$/i.exec(x); if(!m) return null;
+    const m = /^(minden|[1-5]\.|utolsó)\s*:\s*(.*)$/i.exec(x); if(!m) return null;
     const v = /^minden$/i.test(m[1]) ? "" : /^utolsó$/i.test(m[1]) ? "u" : m[1][0];
     return { v, kodok: m[2].split(",").map(k=>k.trim().toUpperCase()).filter(k=> GY_KODOK.some(g=>g.k===k)) };
   }).filter(Boolean);
@@ -1430,7 +1442,73 @@ function kodMondat(r){
   if(!r.kodok.length) return m.n + ": …";
   return m.n + ": " + r.kodok.map(k=>{ const n = (GY_KODOK.find(g=>g.k===k)||{n:k}).n; return n.charAt(0).toLowerCase() + n.slice(1); }).join(", ") + ".";
 }
-let adKodok = null;   // szerkesztés alatt
+let adKodok = null;
+
+/* ---------- GYŰLÉSEINK: a hónap 1–5. gyűlése, mindenki látja, a titkár és az adminisztrátor szerkeszti ---------- */
+const GY_SOROK = ["", "1", "2", "3", "4", "5"];
+let gySzerk = null;   // szerkesztés alatt álló példány
+function gyKodSzoveg(){ return db && db.csoport ? db.csoport.mezok["Gyűlés kódja"] || "" : ""; }
+function gyBetolt(){
+  const l = kodSorokBol(gyKodSzoveg());
+  return { sorok: GY_SOROK.map(v=> ({ v, kodok: ((l.find(r=>r.v===v)||{}).kodok || []).slice() })), egyeb: l.filter(r=> GY_SOROK.indexOf(r.v) < 0) };
+}
+function gySzovegBol(g){ return kodSorokSzoveg(g.sorok.concat(g.egyeb)); }
+/* egy adott nap gyűlésének kódjai: a „minden” sor + a hónap hányadik hétfője (+ az utolsó, ha az) */
+function napKodjai(d){
+  const l = kodSorokBol(gyKodSzoveg()), het = String(Math.ceil(d.getDate()/7));
+  const utolso = new Date(d.getFullYear(), d.getMonth(), d.getDate()+7).getMonth() !== d.getMonth();
+  const alap = (l.find(r=>r.v==="")||{kodok:[]}).kodok, kul = [];
+  l.filter(r=> r.v===het || (utolso && r.v==="u")).forEach(r=> r.kodok.forEach(x=>{ if(kul.indexOf(x)<0) kul.push(x); }));
+  /* a hónap adott gyűlésére megadott nyitott/zárt felülírja a „minden gyűlés” sort */
+  const k = alap.filter(x=> !((x==="Z" && kul.indexOf("NY")>=0) || (x==="NY" && kul.indexOf("Z")>=0)));
+  kul.forEach(x=>{ if(k.indexOf(x)<0) k.push(x); });
+  return { het:+het, kodok:k };
+}
+function kodNevek(kodok){ return kodok.map(k=>{ const n = (GY_KODOK.find(g=>g.k===k)||{n:k}).n.replace(/ \(.*\)/,""); return n.charAt(0).toLowerCase()+n.slice(1); }).join(", "); }
+function kovHetfo(){ const d = new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); return d; }
+function maiHetfo(){ const d = new Date(); d.setHours(12,0,0,0); if(d.getDay() !== 1) d.setDate(d.getDate() + ((8 - d.getDay()) % 7)); return d; }
+function gyulesInfo(d, cim){
+  const n = napKodjai(d);
+  return n.kodok.length ? `<p class="note">${cim} (a hónap ${n.het}. gyűlése): <b>${esc(kodNevek(n.kodok))}</b></p>` : "";
+}
+function gySzerkeszto(g, szerk){
+  return g.sorok.map((r,i)=>{
+    const cim = r.v==="" ? "Minden gyűlés" : r.v==="5" ? "A hónap 5. gyűlése (ha van)" : `A hónap ${r.v}. gyűlése`;
+    if(!szerk) return r.kodok.length ? `<div class="item" style="cursor:default"><div class="grow"><span class="muted">${cim}</span><br><b>${esc(kodNevek(r.kodok))}</b></div></div>` : "";
+    return `<div class="kodsor"><b>${cim}</b>
+      <div class="chipek">${GY_KODOK.map(x=>`<button type="button" class="chip${r.kodok.indexOf(x.k)>=0?" on":""}" data-gyi="${i}" data-gyk="${x.k}" title="${esc(x.n)}"><b>${x.k}</b> ${esc(x.n.replace(/ \(.*\)/,""))}</button>`).join("")}</div></div>`;
+  }).join("") + (g.egyeb.length ? g.egyeb.map(r=>`<p class="muted">${esc(kodMondat(r))}</p>`).join("") : "");
+}
+function gyKotes(g, ujra){
+  document.querySelectorAll("[data-gyk]").forEach(b=> b.onclick = ()=>{
+    const r = g.sorok[+b.dataset.gyi], k = b.dataset.gyk, j = r.kodok.indexOf(k);
+    if(j>=0) r.kodok.splice(j,1); else { r.kodok.push(k); r.kodok.sort((a,c)=> GY_KODOK.findIndex(x=>x.k===a) - GY_KODOK.findIndex(x=>x.k===c)); }
+    ujra();
+  });
+}
+function gyMent(g, kesz){
+  pinKell("gyuleseink", ()=>{
+    const szoveg = gySzovegBol(g);
+    sorba("gyuleseink", { szoveg }, "Gyűléseink");
+    if(db && db.csoport){ db.csoport.mezok["Gyűlés kódja"] = szoveg; saveDb(); }
+    jelez("✓ Gyűléseink mentve");
+    if(kesz) kesz();
+  });
+}
+function renderGyuleseink(){
+  const szerk = vanJog("gyuleseink");
+  if(!gySzerk) gySzerk = gyBetolt();
+  const ures = !gySzerk.sorok.some(r=>r.kodok.length);
+  nezetKeret("Gyűléseink", szerk ? "A titkár és az adminisztrátor szerkeszti" : "Mindenki megtekintheti", `
+    ${gyulesInfo(maiHetfo(), "A következő gyűlés")}
+    <p class="muted">Ebből látják az érdeklődők, melyik gyűlésre jöhetnek (nyitott), és melyik csak alkoholistáknak szól (zárt). Az adatlapra és a gyűlésvezetőnek is innen kerül.</p>
+    ${szerk ? `<p class="note">Koppints a kódokra. A „Minden gyűlés” sor minden hétfőre vonatkozik, a többi a hónap adott hétfőjére.</p>` : ""}
+    ${gySzerkeszto(gySzerk, szerk) || (ures ? `<p class="muted">Még nincs megadva.</p>` : "")}`,
+    szerk ? `<div class="choices"><button class="btn yes" id="gy_ment">Mentés</button></div>` : "");
+  const ujra = ()=>{ const y = window.scrollY; renderGyuleseink(); window.scrollTo(0,y); };
+  gyKotes(gySzerk, ujra);
+  if($("gy_ment")) $("gy_ment").onclick = ()=> gyMent(gySzerk, ()=>{ gySzerk = null; ujra(); });
+}
 let adKitolto = "", adDatum = "", adIdok = null;
 const MEZO_NEV = { "PannonAA cím":"Címzettek", "Csoport e-mail-címe":"Feladó (a csoport e-mail-címe)" };
 const NAPOK = ["hétfő","kedd","szerda","csütörtök","péntek","szombat","vasárnap"];
@@ -1500,32 +1578,24 @@ const KUKA = '<svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="n
 function nyil(le){ return `<svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${le?"M6 9l6 6 6-6":"M6 15l6-6 6 6"}"/></svg>`; }
 function renderAdatlap(){
   const cs = db && db.csoport ? db.csoport.mezok : {};
-  if(!adKodok){ adKodok = kodSorokBol(cs["Gyűlés kódja"]); adKodok.forEach(r=> r.nyitva = false); }
+  const admin = vanJog("csoport");   // a csoport adatait csak az adminisztrátor írja át
+  adKodok = kodSorokBol(cs["Gyűlés kódja"]);
   if(!adIdok){ adIdok = idokBol(cs["Időpont(ok)"]); if(!adIdok.length) adIdok = [{ nap:"hétfő", tol:"18:00", ig:"19:00" }]; }
-  if(!adKodok.length) adKodok.push({ v:"", kodok:[], nyitva:true });
-  const sorHtml = (r,i)=> r.nyitva ? `<div class="kodsor">
-      <div class="row" style="align-items:center"><select data-kv="${i}" style="flex:1">${GY_MELYIK.map(m=>`<option value="${m.v}"${m.v===r.v?" selected":""}>${m.n}</option>`).join("")}</select>
-        <button class="mini" data-knyit="${i}" title="Összecsukás">${nyil(false)}</button>
-        ${adKodok.length>1?`<button class="mini" data-kdel="${i}" title="Sor törlése">${KUKA}</button>`:""}</div>
-      <div class="chipek">${GY_KODOK.map(g=>`<button type="button" class="chip${r.kodok.indexOf(g.k)>=0?" on":""}" data-ki="${i}" data-kk="${g.k}" title="${esc(g.n)}"><b>${g.k}</b> ${esc(g.n.replace(/ \(.*\)/,""))}</button>`).join("")}</div>
-      <p class="mondat">${esc(kodMondat(r))}</p></div>`
-    : `<div class="kodsor csukott"><p class="mondat grow" data-knyit="${i}">${esc(kodMondat(r))}</p>
-        <button class="mini" data-knyit="${i}" title="Szerkesztés">${nyil(true)}</button>
-        ${adKodok.length>1?`<button class="mini" data-kdel="${i}" title="Sor törlése">${KUKA}</button>`:""}</div>`;
   nezetKeret("Adatlap", "Titkár", `
     <p class="note">Az adatlap a táblázat adataiból áll össze. Lent a <b>Küldés</b>: előnézet után a csoport címéről megy ki a címzetteknek, formázva, PDF-melléklettel. <b>Másolás</b>: az anonimalkoholistak.hu űrlapjához. <b>PDF</b>: a nyomtatási ablakban válaszd a <b>Mentés PDF-ként</b> lehetőséget.</p>
-    ${(()=>{ const ny = db && db.csoport ? db.csoport.nyilv : null; const most = Object.assign({}, cs, { "Gyűlés kódja": kodSorokSzoveg(adKodok), "Időpont(ok)": idokSzoveg(adIdok) });
+    ${(()=>{ const ny = db && db.csoport ? db.csoport.nyilv : null; const most = Object.assign({}, cs, admin ? { "Időpont(ok)": idokSzoveg(adIdok) } : {});
        const e = elteresek(most, ny);
        return e.length ? `<div class="eltero"><b>Eltér a nyilvántartástól (ezt kérjük majd javítani):</b><ul>${e.map(x=>`<li><b>${esc(x.mezo)}:</b> <s>${esc(x.regi)}</s> → ${esc(x.uj)}</li>`).join("")}</ul></div>`
          : (ny ? `<p class="note okszin">✓ Minden egyezik a nyilvántartással.</p>` : ""); })()}
     <h2 class="sub">Gyűlések időpontja</h2>
+    ${!admin ? `<p class="muted">${esc(cs["Időpont(ok)"]||"–")}</p>` : `
     <div id="ad_idok">${adIdok.map((t,i)=>`<div class="kodsor idosor"><select data-in="${i}">${NAPOK.map(n=>`<option${n===t.nap?" selected":""}>${n}</option>`).join("")}</select>
       <input type="time" data-it="${i}" value="${t.tol}"><span>–</span><input type="time" data-ii="${i}" value="${t.ig}">
       ${adIdok.length>1?`<button class="mini" data-idel="${i}" title="Törlés">${KUKA}</button>`:""}</div>`).join("")}</div>
-    <button class="back" id="ad_idplusz">+ Újabb időpont</button>
-    <h2 class="sub">Gyűlések kódja</h2>
-    <div id="ad_kodok">${adKodok.map(sorHtml).join("")}</div>
-    <button class="back" id="ad_plusz">+ Újabb sor</button>
+    <button class="back" id="ad_idplusz">+ Újabb időpont</button>`}
+    <h2 class="sub">Gyűléseink</h2>
+    ${adKodok.map(r=>`<p class="mondat">${esc(kodMondat(r))}</p>`).join("") || `<p class="muted">Még nincs megadva.</p>`}
+    ${vanJog("gyuleseink") ? `<button class="back" id="ad_gy" style="margin-bottom:8px">Gyűléseink szerkesztése →</button>` : ""}
     <div id="ad_msg" class="msg"></div>
     <h2 class="sub">A csoport szolgálatai</h2>
     ${adSzolgalatok().map(t=>`<div class="item" style="cursor:default"><div class="grow"><span class="muted">${esc(t.szolgalat)}</span><br><b>${esc(t.nev)}</b>${t.telefon?` · ${esc(telSzep(t.telefon))}`:""}${t.email?` · ${esc(t.email)}`:""}${!t.telefon&&!t.email?` <span class="hibaszin">· nincs elérhetőség</span>`:""}</div></div>`).join("") || `<p class="muted">A Társaim listán még senkinél nincs szolgálat.</p>`}
@@ -1537,16 +1607,9 @@ function renderAdatlap(){
     <h2 class="sub">A csoport adatai (Csoportadatok fül)</h2>
     ${Object.keys(cs).filter(k=>k!=="Gyűlés kódja").map(k=>`<div class="item" style="cursor:default"><div class="grow"><span class="muted">${esc(MEZO_NEV[k]||k)}</span><br>${esc(cs[k]||"–")}</div></div>`).join("") || `<p class="muted">Betöltés…</p>`}`,
     `<div class="row adgomb"><button class="back" id="ad_masol">Másolás</button><button class="back" id="ad_pdf">PDF</button><button class="back kuldgomb" id="ad_level">Küldés</button></div>
-     <div class="choices"><button class="btn yes" id="ad_ment">Időpontok és kódok mentése</button></div>`);
+     ${admin ? `<div class="choices"><button class="btn yes" id="ad_ment">Időpontok mentése</button></div>` : ""}`);
   const ujra = ()=>{ const y = window.scrollY; renderAdatlap(); window.scrollTo(0,y); };
-  document.querySelectorAll("[data-kv]").forEach(sel=> sel.onchange = ()=>{ adKodok[+sel.dataset.kv].v = sel.value; ujra(); });
-  document.querySelectorAll("[data-kdel]").forEach(b=> b.onclick = ()=> ask("Törlöd ezt a sort?", ()=>{ adKodok.splice(+b.dataset.kdel,1); ujra(); }));
-  document.querySelectorAll("[data-knyit]").forEach(b=> b.onclick = ()=>{ const r = adKodok[+b.dataset.knyit]; r.nyitva = !r.nyitva; ujra(); });
-  document.querySelectorAll("[data-kk]").forEach(b=> b.onclick = ()=>{
-    const r = adKodok[+b.dataset.ki], k = b.dataset.kk, j = r.kodok.indexOf(k);
-    if(j>=0) r.kodok.splice(j,1); else { r.kodok.push(k); r.kodok.sort((a,c)=> GY_KODOK.findIndex(g=>g.k===a) - GY_KODOK.findIndex(g=>g.k===c)); }
-    ujra();
-  });
+  if($("ad_gy")) $("ad_gy").onclick = ()=>{ gySzerk = null; megy("gyuleseink", "adatlap"); };
   const szovegFrissit = ()=>{ const el = $("ad_szoveg"); if(el) el.textContent = adatlapSzoveg(); };
   $("ad_kit").onchange = e=>{ if(e.target.value!=="__uj__"){ adKitolto = e.target.value; szovegFrissit(); } };
   $("ad_datum").onchange = e=>{ adDatum = e.target.value; szovegFrissit(); };
@@ -1584,22 +1647,19 @@ function renderAdatlap(){
       finally{ $("modalYes").disabled = false; }
     };
   });
+  if(!admin) return;
   document.querySelectorAll("[data-in]").forEach(x=> x.onchange = ()=>{ adIdok[+x.dataset.in].nap = x.value; ujra(); });
   document.querySelectorAll("[data-it]").forEach(x=> x.onchange = ()=>{ const t = adIdok[+x.dataset.it]; const regiIg = plusOra(t.tol); t.tol = x.value; if(!t.ig || t.ig===regiIg) t.ig = plusOra(x.value); ujra(); });
   document.querySelectorAll("[data-ii]").forEach(x=> x.onchange = ()=>{ adIdok[+x.dataset.ii].ig = x.value; ujra(); });
   document.querySelectorAll("[data-idel]").forEach(b=> b.onclick = ()=> ask("Törlöd ezt az időpontot?", ()=>{ adIdok.splice(+b.dataset.idel,1); ujra(); }));
   $("ad_idplusz").onclick = ()=>{ adIdok.push({ nap:"péntek", tol:"18:00", ig:"19:00" }); ujra(); };
-  $("ad_plusz").onclick = ()=>{ const hasznalt = adKodok.map(r=>r.v); const kov = GY_MELYIK.find(m=> m.v && hasznalt.indexOf(m.v)<0); adKodok.forEach(r=> r.nyitva = false); adKodok.push({ v: kov ? kov.v : "1", kodok:[], nyitva:true }); ujra(); };
   $("ad_ment").onclick = ()=>{
-    const v = adKodok.map(r=>r.v);
-    if(v.some((x,i)=> v.indexOf(x)!==i)) return uzen("ad_msg","Ugyanaz a gyűlés kétszer szerepel – vond össze a két sort.",false);
-    const szoveg = kodSorokSzoveg(adKodok), idok = idokSzoveg(adIdok);
+    const idok = idokSzoveg(adIdok);
     if(adIdok.some(t=> !t.tol || !t.ig || t.ig <= t.tol)) return uzen("ad_msg","Egy időpontnál a vége nem lehet a kezdés előtt.",false);
     pinKell("csoport", ()=>{
-      sorba("csoport", { mezok:{ "Gyűlés kódja": szoveg, "Időpont(ok)": idok } }, "Csoportadatok: időpontok, gyűléskódok");
-      if(db && db.csoport){ db.csoport.mezok["Gyűlés kódja"] = szoveg; db.csoport.mezok["Időpont(ok)"] = idok; saveDb(); }
-      adKodok.forEach(r=> r.nyitva = false); ujra();
-      jelez("✓ Mentve");
+      sorba("csoport", { mezok:{ "Időpont(ok)": idok } }, "Csoportadatok: időpontok");
+      if(db && db.csoport){ db.csoport.mezok["Időpont(ok)"] = idok; saveDb(); }
+      ujra(); jelez("✓ Mentve");
     });
   };
 }
@@ -1644,13 +1704,15 @@ function renderTarsaim(){
   document.querySelectorAll("[data-sz]").forEach(b=> b.onclick = ()=> pinKell("tarsak", ()=>{ tSzerk = Object.assign({}, lista[+b.dataset.sz], { regiNev: lista[+b.dataset.sz].nev }); megy("tars_szerk"); }));
   if($("t_uj")) $("t_uj").onclick = ()=> pinKell("tarsak", ()=>{ tSzerk = { nev:"", szolgalat:"", tag:"igen", telefon:"", email:"", jozan:"", megj:"", regiNev:"" }; megy("tars_szerk"); });
 }
+function szolgalatLista(plusz){
+  const alap = ["Csoporttitkár","Pénztáros","Irodalom- és érmefelelős","Gyűlésvezető","KGY-küldött","Üzenetátadás felelőse","Telefon"];
+  const rovatSz = (db && db.csoport && db.csoport.rovatok ? db.csoport.rovatok : []).map(r=>r.szolgalat);
+  return [...new Set(alap.concat(rovatSz, (db?db.tarsak:[]).map(x=>x.szolgalat), [plusz]).filter(Boolean))].sort((a,b)=> a.localeCompare(b,"hu"));
+}
 function renderTarsSzerk(){
   if(!tSzerk) return megy("tarsaim");
   const t = tSzerk;
-  const alap = ["Csoporttitkár","Pénztáros","Irodalom- és érmefelelős","Gyűlésvezető","KGY-küldött","Üzenetátadás felelőse","Telefon"];
-  const rovatSz = (db && db.csoport && db.csoport.rovatok ? db.csoport.rovatok : []).map(r=>r.szolgalat);
-  const szolgalatok = [...new Set(alap.concat(rovatSz, (db?db.tarsak:[]).map(x=>x.szolgalat), [t.szolgalat]).filter(Boolean))]
-    .sort((a,b)=> a.localeCompare(b,"hu"));
+  const szolgalatok = szolgalatLista(t.szolgalat);
   nezetKeret(t.regiNev ? t.regiNev : "Új társ", "Társaim", `
     <label class="field"><span>Keresztnév (egyedi – ha két azonos van, tegyetek mellé valamit, pl. „Péter (Adony)”)</span><input id="ts_nev" value="${esc(t.nev)}"></label>
     <label class="field"><span>Szolgálat</span><select id="ts_szsel"><option value="">– nincs szolgálata –</option>${szolgalatok.map(s=>`<option${s===t.szolgalat?" selected":""}>${esc(s)}</option>`).join("")}<option value="__uj__">+ Új szolgálat…</option></select></label>
@@ -1671,12 +1733,12 @@ function renderTarsSzerk(){
     if(db && db.tarsak.some(x=> x.nev===adat.nev && x.nev!==t.regiNev)) return uzen("ts_msg","Ez a név már szerepel a listán.",false);
     sorba("tarsak", { modositas:{ regiNev:t.regiNev, adat } }, `Társaim: ${adat.nev}`);
     if(db){ const i = db.tarsak.findIndex(x=>x.nev===t.regiNev); if(i>=0) db.tarsak[i] = adat; else db.tarsak.push(adat); db.tarsak.sort((a,b)=>a.nev.localeCompare(b.nev,"hu")); saveDb(); }
-    tSzerk = null; jelez("✓ Mentve"); megy("tarsaim");
+    tSzerk = null; jelez("✓ Mentve"); vissza();
   };
   if($("ts_del")) $("ts_del").onclick = ()=> ask(`Biztosan törlöd ${t.regiNev} adatait a Társaim listáról?`, ()=>{
     sorba("tarsak", { modositas:{ regiNev:t.regiNev, torol:true } }, `Társaim: ${t.regiNev} törlése`);
     if(db){ db.tarsak = db.tarsak.filter(x=>x.nev!==t.regiNev); saveDb(); }
-    tSzerk = null; megy("tarsaim");
+    tSzerk = null; vissza();
   });
 }
 
@@ -1691,7 +1753,7 @@ function renderView(){
     "m:gyules":renderMGyules, gyules_elott:renderGyulesElott, gyules_inditas:renderGyulesInditas,
     "m:irodalom":renderMIrodalom, konyvek:()=>renderBoritok("Könyv"), pamfletek:()=>renderBoritok("Pamflet"), eladas:renderEladas, keszlet:renderKeszlet, leltar:renderLeltar,
     "m:penztar":renderMPenztar, h7:renderH7, egyeb_be:()=>renderEgyeb("Bevétel"), egyeb_ki:()=>renderEgyeb("Kiadás"), szamolas:renderSzamolas, egyenleg:renderEgyenleg, naplo:renderNaplo,
-    "m:titkar":renderMTitkar, lgy:renderLgy, adatlap:renderAdatlap,
+    "m:titkar":renderMTitkar, lgy:renderLgy, adatlap:renderAdatlap, gyuleseink:renderGyuleseink,
     tarsaim:renderTarsaim, tars_szerk:renderTarsSzerk, hozzaferes:renderHozzaferes, sor:renderSor
   };
   (V[view] || renderHome)();
@@ -1791,6 +1853,9 @@ function lgySzoveg(g){
   LGY_FIX.forEach((p,i)=>{ t += (i+1) + ". " + p + "\n" + behuz(fj[i], "   ") + szav(fs[i], "   "); });
   t += "4. Egyéb napirendi pontok" + (g.pontok.length ? ":" : ": –") + "\n";
   g.pontok.forEach((p,i)=>{ t += "   4." + (i+1) + ". " + p + "\n" + behuz(pj[i], "        ") + szav(ps[i], "        "); });
+  if(g.gyuleseink){
+    t += "5. Gyűléseink\n" + kodSorokBol(gyKodSzoveg()).map(r=> "   " + kodMondat(r) + "\n").join("") + behuz(g.gyJegyzet, "   ") + szav(g.gySzav, "   ");
+  }
   if((g.jegyzet||"").trim()) t += "\nEgyéb jegyzet:\n" + g.jegyzet.trim() + "\n";
   return t;
 }
@@ -1851,6 +1916,33 @@ function lgyArchival(){
   store.set("aa_lgy_lista", lgyLista);
 }
 
+/* 3. napirendi pont: szolgálatvállalások, cserék – közvetlenül a Társaim listán */
+function lgyTarsak(){
+  const l = db && db.tarsak ? db.tarsak.filter(t=> t.tag==="igen" || t.szolgalat) : [];
+  if(!vanJog("tarsak")){
+    const sz = l.filter(t=>t.szolgalat);
+    return sz.length ? `<div class="lgy-tarsak">${sz.map(t=>`<div class="item" style="cursor:default"><div class="grow">${esc(t.nev)}</div><span class="muted">${esc(t.szolgalat)}</span></div>`).join("")}</div>` : "";
+  }
+  return `<div class="lgy-tarsak"><p class="muted" style="margin:4px 0">Szolgálatok – a változás azonnal a Társaim listára kerül, és a jegyzetbe is beíródik:</p>
+    ${l.map((t,i)=>`<div class="tsor"><span class="grow">${esc(t.nev)}</span><select data-lsz="${esc(t.nev)}"><option value="">– nincs –</option>${szolgalatLista(t.szolgalat).map(x=>`<option${x===t.szolgalat?" selected":""}>${esc(x)}</option>`).join("")}<option value="__ujsz__">+ Új szolgálat…</option></select></div>`).join("")}
+    <button class="back" id="g_ujtars" style="margin-top:6px">+ Új társ felvétele</button></div>`;
+}
+function lgyTarsakKotes(ujra){
+  document.querySelectorAll("[data-lsz]").forEach(sel=> sel.onchange = ()=>{
+    const t = db.tarsak.find(x=>x.nev===sel.dataset.lsz); if(!t) return;
+    if(sel.value === "__ujsz__"){ sel.value = t.szolgalat || ""; return pinKell("tarsak", ()=>{ tSzerk = Object.assign({}, t, { regiNev:t.nev }); megy("tars_szerk", "lgy"); }); }
+    const uj = sel.value, regi = t.szolgalat || "";
+    pinKell("tarsak", ()=>{
+      const adat = Object.assign({}, t, { szolgalat: uj });
+      sorba("tarsak", { modositas:{ regiNev:t.nev, adat } }, `Társaim: ${t.nev} – ${uj || "szolgálat nélkül"}`);
+      t.szolgalat = uj; saveDb();
+      const sor = `${t.nev}: ${regi ? regi + " → " : ""}${uj || "leadta a szolgálatot"}`;
+      lgy.fixJegyzet[2] = ((lgy.fixJegyzet[2]||"").trim() ? lgy.fixJegyzet[2].replace(/\s*$/,"") + "\n" : "") + sor; lgyMent();
+      ujra();
+    }, ()=> ujra());
+  });
+  if($("g_ujtars")) $("g_ujtars").onclick = ()=> pinKell("tarsak", ()=>{ tSzerk = { nev:"", szolgalat:"", tag:"igen", telefon:"", email:"", jozan:"", megj:"", regiNev:"" }; megy("tars_szerk", "lgy"); });
+}
 function renderLgy(){
   if(!lgy || !lgyBent){ renderLgyKezdo(); return; }
   const L = lgy.lepes, n = LGY_LEPESEK.length;
@@ -1876,17 +1968,26 @@ function renderLgy(){
     h += `<div class="say"><p>Ki vállalja ma a jegyzőkönyv vezetését?</p></div>
       <label class="field"><span>Jegyzőkönyvvezető</span><select id="g_jkv">${nevOpciok(lgy.jkv, "– válassz –")}</select></label>`;
   } else if(L===4){
-    h += `<p class="note">Az első négy pont mindig napirenden van. A 4. pont alá vegyétek fel az egyéb pontokat – miről kellene ma megegyeznünk?</p>`;
+    h += `<p class="note">Az első négy pont mindig napirenden van. A 4. pont alá vegyétek fel az egyéb pontokat – miről kellene ma megegyeznünk? Az 5. pont (Gyűléseink) bekapcsolható.</p>`;
     LGY_FIX.forEach((p,i)=> h += `<div class="pont fix"><span class="grow">${i+1}. ${esc(p)}</span></div>`);
     h += `<div class="pont fix"><span class="grow">4. Egyéb napirendi pontok</span></div>`;
     lgy.pontok.forEach((p,i)=> h += `<div class="pont"><span class="grow">4.${i+1}. ${esc(p)}</span><button class="mini" data-tor="${i}">Törlés</button></div>`);
     h += `<div class="row" style="margin-top:6px"><input id="g_pont" class="search" style="flex:1;margin:0" placeholder="Új napirendi pont…" autocomplete="off"><button class="mini" id="g_pontAdd">Hozzáad</button></div>`;
+    h += `<label class="pont kapcsolo"><span class="grow">5. Gyűléseink <span class="muted">– a hónap gyűléseinek rendje</span></span><input type="checkbox" id="g_gy"${lgy.gyuleseink?" checked":""}></label>`;
   } else if(L===5){
     lgy.fixJegyzet = lgy.fixJegyzet || ["","",""]; lgy.pontJegyzet = lgy.pontJegyzet || [];
     lgy.fixSzav = lgy.fixSzav || [{},{},{}]; lgy.pontSzav = lgy.pontSzav || [];
     h += `<p class="note">Mindegyik napirendi pont alá írd, ami elhangzott vagy amiben megegyeztetek. Ha szavaztatok: írd be az <b>igen</b> és a <b>nem</b> szavazatokat – a tartózkodókat a honi tagok számából (${lgy.tag!==""?esc(lgy.tag)+" fő":"még nincs megadva"}) számolom. Magától mentődik ezen a telefonon.</p>`;
-    LGY_FIX.forEach((p,i)=> h += `<div class="lgy-pont"><label class="field"><span><b>${i+1}. ${esc(p)}</b></span><textarea class="kicsi" data-fj="${i}">${esc(lgy.fixJegyzet[i]||"")}</textarea></label>${szavazo("f"+i, lgy.fixSzav[i])}</div>`);
+    LGY_FIX.forEach((p,i)=> h += `<div class="lgy-pont"><label class="field"><span><b>${i+1}. ${esc(p)}</b></span><textarea class="kicsi" data-fj="${i}">${esc(lgy.fixJegyzet[i]||"")}</textarea></label>${i===2 ? lgyTarsak() : ""}${szavazo("f"+i, lgy.fixSzav[i])}</div>`);
     lgy.pontok.forEach((p,i)=> h += `<div class="lgy-pont"><label class="field"><span><b>4.${i+1}. ${esc(p)}</b></span><textarea class="kicsi" data-pj="${i}">${esc(lgy.pontJegyzet[i]||"")}</textarea></label>${szavazo("p"+i, lgy.pontSzav[i])}</div>`);
+    if(lgy.gyuleseink){
+      if(!gySzerk) gySzerk = gyBetolt();
+      const szerk = vanJog("gyuleseink");
+      h += `<div class="lgy-pont"><label class="field"><span><b>5. Gyűléseink</b></span><textarea class="kicsi" id="g_gyj">${esc(lgy.gyJegyzet||"")}</textarea></label>
+        ${gySzerkeszto(gySzerk, szerk) || `<p class="muted">Még nincs megadva.</p>`}
+        ${szerk ? `<button class="back" id="g_gyment" style="margin:6px 0">Gyűléseink mentése</button>` : ""}
+        ${szavazo("gy", lgy.gySzav)}</div>`;
+    }
     h += `<label class="field"><span><b>Egyéb jegyzet</b></span><textarea class="kicsi" id="g_jegyzet">${esc(lgy.jegyzet)}</textarea></label>`;
   } else if(L===6){
     h += `<div class="say"><p>Köszönöm, hogy szolgálhattam! Zárjuk a gyűlést a Lelki Béke Imájával!</p></div>` + olvas("ima");
@@ -1913,6 +2014,7 @@ function renderLgy(){
     const add = ()=>{ const v = ($("g_pont").value||"").trim(); if(!v) return; lgy.pontok.push(v); ment(); render(); setTimeout(()=>$("g_pont") && $("g_pont").focus(), 30); };
     $("g_pontAdd").onclick = add;
     $("g_pont").onkeydown = e=>{ if(e.key==="Enter"){ e.preventDefault(); add(); } };
+    $("g_gy").onchange = e=>{ lgy.gyuleseink = e.target.checked; ment(); };
     document.querySelectorAll("[data-tor]").forEach(b=> b.onclick = ()=>{ lgy.pontok.splice(+b.dataset.tor,1); (lgy.pontJegyzet||[]).splice(+b.dataset.tor,1); (lgy.pontSzav||[]).splice(+b.dataset.tor,1); ment(); render(); });
   }
   if(L===5){
@@ -1920,11 +2022,19 @@ function renderLgy(){
     document.querySelectorAll("[data-fj]").forEach(t=> t.oninput = ()=>{ lgy.fixJegyzet[+t.dataset.fj] = t.value; ment(); });
     document.querySelectorAll("[data-pj]").forEach(t=> t.oninput = ()=>{ lgy.pontJegyzet[+t.dataset.pj] = t.value; ment(); });
     document.querySelectorAll(".szavaz").forEach(el=>{
-      const k = el.dataset.szk, tomb = k[0]==="f" ? lgy.fixSzav : lgy.pontSzav, idx = +k.slice(1);
+      const k = el.dataset.szk;
+      if(k === "gy"){ lgy.gySzav = lgy.gySzav || {}; szavFrissit(el, lgy.gySzav);
+        el.querySelectorAll("[data-szm]").forEach(inp=> inp.oninput = ()=>{ lgy.gySzav[inp.dataset.szm] = inp.value; ment(); szavFrissit(el, lgy.gySzav); }); return; }
+      const tomb = k[0]==="f" ? lgy.fixSzav : lgy.pontSzav, idx = +k.slice(1);
       tomb[idx] = tomb[idx] || {};
       szavFrissit(el, tomb[idx]);
       el.querySelectorAll("[data-szm]").forEach(inp=> inp.oninput = ()=>{ tomb[idx][inp.dataset.szm] = inp.value; ment(); szavFrissit(el, tomb[idx]); });
     });
+    const ujraLgy = ()=>{ const y = window.scrollY; render(); window.scrollTo(0,y); };
+    if($("g_gyj")) $("g_gyj").oninput = e=>{ lgy.gyJegyzet = e.target.value; ment(); };
+    if(lgy.gyuleseink && gySzerk) gyKotes(gySzerk, ujraLgy);
+    if($("g_gyment")) $("g_gyment").onclick = ()=> gyMent(gySzerk, ()=>{ gySzerk = null; ujraLgy(); });
+    lgyTarsakKotes(ujraLgy);
   }
   if(L===7){
     $("g_masol").onclick = ()=> lgyMasol(lgy, "g_msg2");
@@ -1998,6 +2108,12 @@ function hatterFrissites(){
   if(!navigator.onLine) return;
   if(kapcs.kod) dbFrissit(false).catch(()=>{});
   else arlFrissit().catch(()=>{});
+  /* a jogosultságok változhattak (pl. új menüpont): a PIN-hez tartozó jogokat frissítjük */
+  if(kapcs.kod && kapcs.pin) hivas({ action:"pin", kod:kapcs.kod, pin:kapcs.pin }).then(j=>{
+    const regi = JSON.stringify(kapcs.jogok);
+    Object.assign(kapcs, { en:j.nev, jog:j.jog, jogok:j.jogok||[] }); saveKapcs();
+    if(JSON.stringify(kapcs.jogok) !== regi) render();
+  }).catch(()=>{});
 }
 hatterFrissites();
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") hatterFrissites(); });
