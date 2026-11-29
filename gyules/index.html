@@ -70,8 +70,10 @@ footer{position:sticky;bottom:0;background:var(--bg);padding:10px 16px calc(12px
 .btn.no{background:var(--blue)}
 .btn.next{background:var(--blue)}
 .btn:active{transform:scale(.98);filter:brightness(1.1)}
-.back{width:100%;font:inherit;font-size:.8em;padding:10px;border-radius:12px;border:1px solid var(--line);
-  background:transparent;color:var(--muted);cursor:pointer}
+.back{width:100%;font:inherit;font-size:.85em;font-weight:600;padding:12px 10px;border-radius:14px;cursor:pointer;
+  border:1px solid var(--line);background:var(--card);color:var(--blue);
+  border-color:color-mix(in srgb, var(--blue) 28%, var(--line));background:color-mix(in srgb, var(--blue) 7%, var(--card))}
+.back:active{filter:brightness(.96)}
 .back[disabled]{opacity:.35}
 .row{display:flex;gap:10px}
 .row .back{flex:1}
@@ -117,13 +119,12 @@ a{color:var(--blue2)}
 .belepfej{display:flex;align-items:center;gap:14px;margin:6px 0 18px}
 .belepfej .logo{width:64px;height:64px;border-radius:16px}
 .kivagyok{margin:-4px 0 12px;display:flex;align-items:center;gap:6px}
-.home{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0}
-.home button{font:inherit;font-weight:700;font-size:.95em;padding:22px 8px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:110px}
-.home button .i{display:block;margin-bottom:6px;color:var(--green)}
-.home button.szeles{grid-column:1/3;min-height:70px;padding:14px}
-.home button.szeles .i{display:inline-block;margin:0 8px 0 0}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 14px}
-.tiles button{font:inherit;text-align:left;padding:14px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:76px}
+.home{display:grid;grid-template-columns:1fr;gap:10px;margin:8px 0}
+.home button{font:inherit;font-weight:700;font-size:.95em;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:64px;
+  display:flex;align-items:center;gap:14px;text-align:left}
+.home button .i{display:flex;color:var(--green)}
+.tiles{display:grid;grid-template-columns:1fr;gap:10px;margin:6px 0 14px}
+.tiles button{font:inherit;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:64px}
 .tiles button b{display:block;font-size:.9em;color:var(--blue)}
 .tiles button span{display:block;font-size:.68em;color:var(--muted);margin-top:3px}
 .banner{width:100%;font:inherit;font-size:.85em;text-align:left;padding:12px 14px;margin-bottom:12px;border-radius:12px;border:0;background:var(--amber);color:#fff;cursor:pointer}
@@ -878,7 +879,7 @@ function renderHome(){
     <h1>Szia${settings.nev?", "+esc(settings.nev):""}!</h1>
     <p class="muted kivagyok">${ikon("zar",14)} ${esc(kiVagyok())}</p>
     ${banner}
-    <div class="home">${l.map((t,i)=>`<button data-go="${t.v}"${l.length%2 && i===l.length-1?' class="szeles"':""}><span class="i">${ikon(t.k)}</span>${t.cim}</button>`).join("")}</div>`;
+    <div class="home">${l.map((t,i)=>`<button data-go="${t.v}"><span class="i">${ikon(t.k)}</span>${t.cim}</button>`).join("")}</div>`;
   $("foot").innerHTML = `<button class="back" id="h_hozz">${ikon("zar",16)} Hozzáférés · kilépés${sor.length?` · ${sor.length} vár`:""}</button>`;
   menuKotes();
   $("h_hozz").onclick = ()=> megy("hozzaferes");
