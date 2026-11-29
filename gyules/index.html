@@ -182,6 +182,15 @@ a{color:var(--blue2)}
 .adgomb{gap:8px;margin-bottom:8px} .adgomb .back{margin:0;padding:10px 6px}
 .adgomb .kuldgomb{font-weight:700;border-color:var(--green);color:var(--green)}
 .tiles button.ajanlott{border:2px solid var(--green)}
+.tiles button,.home button{position:relative}
+.tiles button.szerk,.home button.szerk{border-color:color-mix(in srgb, var(--green) 45%, var(--line));background:color-mix(in srgb, var(--green) 9%, var(--card))}
+.szerk-jel{position:absolute;top:10px;right:12px;color:var(--green);font-style:normal;display:flex}
+.home .szerk-jel{position:static;margin-left:auto} .home button .grow{flex:1}
+.mini.ikon{display:inline-flex;align-items:center;justify-content:center;padding:7px;min-width:36px;min-height:36px;color:var(--blue)}
+.mini.ikon[data-del],.mini.ikon[data-tor],#z_pin{color:#c0392b}
+.choices .back.vissza{flex:0 0 64px;font-size:1.2em;font-weight:700}
+.btn .ic{vertical-align:-3px;margin-right:4px}
+.back .ic{vertical-align:-3px}
 .szegm{display:flex;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:6px}
 .szegm button{flex:1;font:inherit;font-weight:700;padding:12px;border:0;background:var(--card);color:var(--ink);cursor:pointer}
 .szegm button.on{background:var(--blue);color:#fff}
@@ -822,7 +831,7 @@ function nezetKeret(cim, alcim, tartalom, labResz){
   $("bar").style.width = "0";
   $("main").innerHTML = `<div class="section">${alcim}</div><h1>${cim}</h1>` + tartalom;
   const szulo = honnan[view] !== undefined ? honnan[view] : SZULO[view];
-  $("foot").innerHTML = (labResz||"") + `<button class="back" id="vVissza">← ${szulo ? "Vissza" : "Kezdőlap"}</button>`;
+  $("foot").innerHTML = (labResz||"") + `<button class="back" id="vVissza">${szulo ? "← Vissza" : ikon("haz",18)+" Kezdőlap"}</button>`;
   $("vVissza").onclick = vissza;
 }
 function frissitveSor(){
@@ -831,6 +840,10 @@ function frissitveSor(){
   return s;
 }
 const IKON = {
+  fogas:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  kuka:'<path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/>',
+  megoszt:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+  haz:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
   gyules:'<path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15z"/><path d="M5 19l7-7"/>',
   irodalom:'<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/>',
   penztar:'<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/><path d="M6 10v5M18 10v5"/>',
@@ -839,8 +852,17 @@ const IKON = {
   zar:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'
 };
 function ikon(n, m){ return `<svg class="ic" width="${m||28}" height="${m||28}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IKON[n]}</svg>`; }
+/* azok az oldalak, ahol a jogosultságtól függően szerkeszteni is lehet – ezek gombja kiemelt */
+const SZERK_JOG = {
+  "m:penztar":["naplo","penzszamolas"], "m:titkar":["tarsak","gyuleseink","adatlap","csoport"],
+  keszlet:["keszlet","erem"], leltar:["keszlet"], eladas:["eladas"], tarsaim:["tarsak"], gyuleseink:["gyuleseink"],
+  adatlap:["adatlap","csoport"], lgy:["tarsak","gyuleseink"], h7:["penzszamolas","naplo"], szamolas:["penzszamolas"],
+  egyeb_be:["naplo"], egyeb_ki:["naplo"]
+};
+const szerkGomb = v=> !!(SZERK_JOG[v] && vanJog(...SZERK_JOG[v]));
 function menuGombok(lista){
-  return `<div class="tiles">` + lista.map(g=>`<button data-go="${g.v}"${g.honnan?` data-h="${g.honnan}"`:""}><b>${g.cim}</b>${g.al?`<span>${g.al}</span>`:""}</button>`).join("") + `</div>`;
+  return `<div class="tiles">` + lista.map(g=>{ const sz = szerkGomb(g.v);
+    return `<button data-go="${g.v}"${g.honnan?` data-h="${g.honnan}"`:""}${sz?' class="szerk"':""}>${sz?`<i class="szerk-jel" title="Itt szerkeszthetsz">${ikon("fogas",16)}</i>`:""}<b>${g.cim}</b>${g.al?`<span>${g.al}</span>`:""}</button>`; }).join("") + `</div>`;
 }
 function menuKotes(){ document.querySelectorAll("[data-go]").forEach(b=> b.onclick = ()=> megy(b.dataset.go, b.dataset.h)); }
 
@@ -879,7 +901,7 @@ function renderHome(){
     <h1>Szia${settings.nev?", "+esc(settings.nev):""}!</h1>
     <p class="muted kivagyok">${ikon("zar",14)} ${esc(kiVagyok())}</p>
     ${banner}
-    <div class="home">${l.map((t,i)=>`<button data-go="${t.v}"><span class="i">${ikon(t.k)}</span>${t.cim}</button>`).join("")}</div>`;
+    <div class="home">${l.map((t,i)=>`<button data-go="${t.v}"${szerkGomb(t.v)?' class="szerk"':""}><span class="i">${ikon(t.k)}</span><span class="grow">${t.cim}</span>${szerkGomb(t.v)?`<i class="szerk-jel" title="Itt szerkeszthetsz">${ikon("fogas",16)}</i>`:""}</button>`).join("")}</div>`;
   $("foot").innerHTML = `<button class="back" id="h_hozz">${ikon("zar",16)} Hozzáférés · kilépés${sor.length?` · ${sor.length} vár`:""}</button>`;
   menuKotes();
   $("h_hozz").onclick = ()=> megy("hozzaferes");
@@ -951,7 +973,7 @@ function renderBelepes(){
     <p class="muted">Ehhez a részhez a csoportkód kell. A gyűlésen vagy a csoport Facebook-csoportjában kapod meg – vagy olvasd be a QR-kódot. Elég egyszer beírni, ez a telefon megjegyzi.</p>
     <label class="field"><span>Csoportkód</span><input id="b_kod" type="password" autocomplete="off" autocapitalize="off"></label>
     <div id="b_msg" class="msg"></div>`;
-  $("foot").innerHTML = `<div class="choices"><button class="btn yes" id="b_ok">Belépés</button></div><button class="back" id="vVissza">← Kezdőlap</button>`;
+  $("foot").innerHTML = `<div class="choices"><button class="btn yes" id="b_ok">Belépés</button></div><button class="back" id="vVissza">${ikon("haz",18)} Kezdőlap</button>`;
   $("vVissza").onclick = ()=> megy(null);
   const be = async ()=>{
     const kod = ($("b_kod").value||"").trim();
@@ -974,7 +996,7 @@ function renderHozzaferes(){
     <div class="item" style="cursor:default"><div class="grow"><b>Csoportkód</b><br><span class="muted">${kapcs.kod?"megadva":"nincs megadva"}</span></div>
       ${kapcs.kod?`<button class="mini" id="z_kilep">Kilépés</button>`:`<button class="mini" id="z_be">Belépés</button>`}</div>
     <div class="item" style="cursor:default"><div class="grow"><b>Szolgálati PIN</b><br><span class="muted">${kapcs.pin?`${esc(kapcs.en)} – ${esc(kapcs.jog)}`:"nincs megadva – akkor kéri, amikor szükség van rá"}</span></div>
-      ${kapcs.pin?`<button class="mini" id="z_pin">Törlés</button>`:""}</div>
+      ${kapcs.pin?`<button class="mini ikon" id="z_pin" title="Törlés" aria-label="Törlés">${ikon("kuka",18)}</button>`:""}</div>
     ${frissitveSor()}
     ${sor.length?`<button class="back" id="z_sor">Várakozó tételek (${sor.length})</button>`:""}
     <details class="reading"><summary>Haladó beállítások</summary><div class="body" style="white-space:normal">
@@ -995,7 +1017,7 @@ function renderSor(){
   const lista = sor.map((t,i)=>`<div class="item"><div class="grow"><b>${esc(t.leiras||t.action)}</b><br>
       <span class="muted">${new Date(t.ido).toLocaleString("hu-HU")}</span>
       ${t.hiba?`<br><span class="errtxt">Hiba: ${esc(t.hiba)}</span>`:""}</div>
-      <button class="mini" data-del="${i}">Törlés</button></div>`).join("") || `<p class="muted">Nincs várakozó tétel.</p>`;
+      <button class="mini ikon" data-del="${i}" title="Törlés" aria-label="Törlés">${ikon("kuka",18)}</button></div>`).join("") || `<p class="muted">Nincs várakozó tétel.</p>`;
   nezetKeret("Várakozó tételek", "Hozzáférés", lista + `<p class="note">A törlés csak a telefonról törli a még el nem küldött tételt, a táblázatban nem változtat semmit.</p>`,
     sor.length?`<div class="choices"><button class="btn next" id="s_kuld">Újraküldés most</button></div>`:"");
   document.querySelectorAll("[data-del]").forEach(b=> b.onclick = ()=> ask("Biztosan törlöd ezt a még el nem küldött tételt?", ()=>{ sor.splice(+b.dataset.del,1); saveSor(); render(); }));
@@ -1014,9 +1036,11 @@ function renderMGyules(){
     ${menuGombok([
       { v:"gyules_elott", cim:"Gyűlés előtt…", al:"ellenőrző lista" },
       { v:"gyules_inditas", cim:"Gyűlés indítása", al:"zárt vagy nyitott – a Gyűléseink szerint" },
-      { v:"gyuleseink", cim:"Gyűléseink", al:"a hónap gyűlései", honnan:"m:gyules" }
-    ])}`);
+      { v:"gyuleseink", cim:"Gyűléseink", al:"a hónap gyűlései", honnan:"m:gyules" },
+      kapcs.kod && { v:"lgy", cim:"Lelkiismereti gyűlés", al:"minden hónap utolsó hétfőjén", honnan:"m:gyules" }
+    ].filter(Boolean))}`);
   const gombok = document.querySelectorAll("[data-go]");
+  if(gombok[3]) gombok[3].onclick = ()=> megy("lgy", "m:gyules");
   gombok[0].onclick = ()=> megy("gyules_elott");
   gombok[1].onclick = ()=> megy("gyules_inditas");
   gombok[2].onclick = ()=> megy("gyuleseink", "m:gyules");
@@ -1740,7 +1764,7 @@ function renderTarsaim(){
         ${tel?`<br><a href="tel:+${esc(dig)}">${esc(tel)}</a>`:""}
         ${t.email?`<br><a href="mailto:${esc(t.email)}">${esc(t.email)}</a>`:""}
         ${t.jozan?`<br><span class="muted">Első józan nap: ${esc(hosszuDatum(t.jozan))}${jozanIdo(t.jozan)?` (${esc(jozanIdo(t.jozan))})`:""}</span>`:""}
-      </div>${vanJog("tarsak")?`<button class="mini" data-sz="${i}">Szerk.</button>`:""}</div>`; }).join("") || `<p class="muted">Betöltés…</p>`}</div>
+      </div>${vanJog("tarsak")?`<button class="mini ikon" data-sz="${i}" title="Szerkesztés" aria-label="Szerkesztés">${ikon("fogas",18)}</button>`:""}</div>`; }).join("") || `<p class="muted">Betöltés…</p>`}</div>
     ${vanJog("tarsak") ? "" : `<p class="note">A listát a titkár szerkeszti.</p>`}`,
     vanJog("tarsak") ? `<div class="choices"><button class="btn next" id="t_uj">+ Új társ</button></div>` : "");
   $("t_kereso").oninput = e=>{ const q = e.target.value.trim().toLowerCase(); document.querySelectorAll("#t_lista .item").forEach(x=> x.style.display = !q || x.dataset.q.indexOf(q)>=0 ? "" : "none"); };
@@ -1812,7 +1836,7 @@ function render(){
     $("bar").style.width = "100%";
     $("main").innerHTML = `<div class="done"><div class="big">${ikon("gyules",56)}</div><h1>A gyűlés véget ért</h1>
       <p class="muted">Időtartam: ${fmt(Date.now()-state.start)}</p></div>`;
-    $("foot").innerHTML = `<div class="row"><button class="back" id="bk">← Vissza</button><button class="back" id="hm">Kezdőlap</button></div>`;
+    $("foot").innerHTML = `<div class="row"><button class="back" id="bk">← Vissza</button><button class="back" id="hm">${ikon("haz",18)} Kezdőlap</button></div>`;
     $("bk").onclick = back;
     $("hm").onclick = ()=>{ state.current="_vege"; saveSession(); showHome=true; render(); };
     return;
@@ -1861,9 +1885,9 @@ function render(){
       <button class="btn ${s.yesStyle||"yes"}" id="bYes">${s.yesLabel||"Van"}</button>
       <button class="btn ${s.noStyle||"no"}" id="bNo">${s.noLabel||"Nincs"}</button></div>`;
   } else {
-    f += `<div class="choices"><button class="btn next" id="bNext">${s.nextLabel||"Tovább →"}</button></div>`;
+    f += `<div class="choices"><button class="back vissza" id="bBack" ${state.history.length?"":"disabled"}>←</button><button class="btn next" id="bNext">${s.nextLabel||"Tovább →"}</button></div>`;
   }
-  f += `<button class="back" id="bBack" ${state.history.length?"":"disabled"}>← Vissza</button>`;
+  if(s.yes) f += `<button class="back" id="bBack" ${state.history.length?"":"disabled"}>← Vissza</button>`;
   $("foot").innerHTML = f;
   if(s.yes){ $("bYes").onclick = ()=>go(s.yes); $("bNo").onclick = ()=>go(s.no); }
   else $("bNext").onclick = ()=>{ if(s0.inputs){ temaSzerverrolHaUres(); temaKuld(); } go(s.next); };
@@ -2015,7 +2039,7 @@ function renderLgy(){
     h += `<p class="note">Az első négy pont mindig napirenden van. A 4. pont alá vegyétek fel az egyéb pontokat – miről kellene ma megegyeznünk? Az 5. pont (Gyűléseink) bekapcsolható.</p>`;
     LGY_FIX.forEach((p,i)=> h += `<div class="pont fix"><span class="grow">${i+1}. ${esc(p)}</span></div>`);
     h += `<div class="pont fix"><span class="grow">4. Egyéb napirendi pontok</span></div>`;
-    lgy.pontok.forEach((p,i)=> h += `<div class="pont"><span class="grow">4.${i+1}. ${esc(p)}</span><button class="mini" data-tor="${i}">Törlés</button></div>`);
+    lgy.pontok.forEach((p,i)=> h += `<div class="pont"><span class="grow">4.${i+1}. ${esc(p)}</span><button class="mini ikon" data-tor="${i}" title="Törlés" aria-label="Törlés">${ikon("kuka",18)}</button></div>`);
     h += `<div class="row" style="margin-top:6px"><input id="g_pont" class="search" style="flex:1;margin:0" placeholder="Új napirendi pont…" autocomplete="off"><button class="mini" id="g_pontAdd">Hozzáad</button></div>`;
     h += `<label class="pont kapcsolo"><span class="grow">5. Gyűléseink <span class="muted">– a hónap gyűléseinek rendje</span></span><input type="checkbox" id="g_gy"${lgy.gyuleseink?" checked":""}></label>`;
   } else if(L===5){
@@ -2088,11 +2112,11 @@ function renderLgy(){
   /* lábléc */
   let f;
   if(L < n-1){
-    f = `<div class="choices"><button class="btn next" id="gNext">${L===n-2?"Gyűlés vége →":"Tovább →"}</button></div>`;
+    f = `<div class="choices"><button class="back vissza" id="gBack" ${L?"":"disabled"}>←</button><button class="btn next" id="gNext">${L===n-2?"Gyűlés vége →":"Tovább →"}</button></div>`;
   } else {
-    f = `<div class="choices"><button class="btn yes" id="gShare">Megosztás</button></div>`;
+    f = `<div class="choices"><button class="back vissza" id="gBack">←</button><button class="btn yes" id="gShare">${ikon("megoszt",20)} Megosztás</button></div>`;
   }
-  f += `<div class="row"><button class="back" id="gBack" ${L?"":"disabled"}>← Vissza</button><button class="back" id="gHome">Kezdőlap</button></div>`;
+  f += `<button class="back" id="gHome">${ikon("haz",18)} Kezdőlap</button>`;
   $("foot").innerHTML = f;
   if($("gNext")) $("gNext").onclick = ()=>{
     if(L===2){
@@ -2119,7 +2143,7 @@ function renderLgyKezdo(){
   if(lgyLista.length){
     lista = `<h2 class="sub">Korábbi jegyzetek ezen a telefonon</h2>` + lgyLista.map((g,i)=>`
       <div class="pont"><span class="grow"><b>${esc(hosszuDatum(g.datum))}</b><br><span class="muted">${g.letszam!==""?esc(g.letszam)+" fő":""}${g.jkv?" · jkv.: "+esc(g.jkv):""}</span></span>
-      <button class="mini" data-meg="${i}">Megosztás</button><button class="mini" data-nyit="${i}">Szerkeszt</button><button class="mini" data-del="${i}">Törlés</button></div>`).join("");
+      <button class="mini ikon" data-meg="${i}" title="Megosztás" aria-label="Megosztás">${ikon("megoszt",18)}</button><button class="mini ikon" data-nyit="${i}" title="Szerkesztés" aria-label="Szerkesztés">${ikon("fogas",18)}</button><button class="mini ikon" data-del="${i}" title="Törlés" aria-label="Törlés">${ikon("kuka",18)}</button></div>`).join("");
   }
   nezetKeret("Lelkiismereti gyűlés", "Titkár", `
     <p class="muted">Végigvezet a lelkiismereti gyűlésen. A jegyzet csak ezen a telefonon tárolódik; a végén megoszthatod vagy letöltheted.</p>
