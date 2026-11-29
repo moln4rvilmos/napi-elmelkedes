@@ -1232,7 +1232,7 @@ function renderKeszlet(){
     ${fajtaGombok(kFajta, "f")}
     ${kFajta!=="Érme"?`<p class="muted">Készletérték: <b>${ft(ertek)}</b></p>`:""}
     <input id="k_szuro" class="search" placeholder="Keresés…" value="${esc(kSzuro)}">
-    <div id="k_lista">${lista.map(k=>`<div class="item" data-c="${esc(k.cikk)}"><div class="grow">${esc(k.cikk)}<br>
+    <div id="k_lista">${lista.map(k=>`<div class="item" data-c="${esc(k.cikk)}">${k.kep?`<img class="mini-kep" src="${esc(k.kep)}" alt="" loading="lazy">`:""}<div class="grow">${esc(k.cikk)}<br>
       <span class="muted">${k.ar!=null?ft(k.ar):"ár nélkül"}${k.megj?" · "+esc(k.megj):""}</span></div><div class="db ${k.db<=0?"zero":""}">${k.db}</div></div>`).join("") || `<p class="muted">Nincs találat.</p>`}</div>
     ${kezel ? `<p class="note">Egy tételre koppintva: beszerzés, ajándék, korrekció (irodalom- és érmefelelős).</p>` : ""}`,
     vanJog("keszlet") ? `<div class="choices"><button class="btn next" id="k_leltar">Leltár</button></div>` : "");
@@ -1307,7 +1307,7 @@ function renderLeltar(){
   const beirt = f=> db.keszlet.filter(k=>k.fajta===f && leltarSzam[k.cikk]!=null).length;
   const csoport = fajtaGombok(lFajta, "lf", null, beirt)
     + db.keszlet.filter(k=>k.fajta===lFajta).map(k=>`
-    <div class="item"><div class="grow">${esc(k.cikk)}<br><span class="muted">eddig: ${k.db}</span></div>
+    <div class="item">${k.kep?`<img class="mini-kep" src="${esc(k.kep)}" alt="" loading="lazy">`:""}<div class="grow">${esc(k.cikk)}<br><span class="muted">eddig: ${k.db}</span></div>
     <input class="cnt" data-c="${esc(k.cikk)}" type="number" inputmode="numeric" min="0" step="1" placeholder="${k.db}" value="${leltarSzam[k.cikk]??""}"></div>`).join("");
   nezetKeret("Leltár", "Készlet", `
     <p class="note">Írd be, <b>hány darabot számoltatok meg</b>. Ahol a szám egyezik az eddigivel, hagyd üresen. A végén csak az eltéréseket küldöm el. A beírt számok megmaradnak, ha közben kilépsz.</p>
