@@ -181,6 +181,9 @@ a{color:var(--blue2)}
 .adgomb{gap:8px;margin-bottom:8px} .adgomb .back{margin:0;padding:10px 6px}
 .adgomb .kuldgomb{font-weight:700;border-color:var(--green);color:var(--green)}
 .tiles button.ajanlott{border:2px solid var(--green)}
+.szegm{display:flex;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:6px}
+.szegm button{flex:1;font:inherit;font-weight:700;padding:12px;border:0;background:var(--card);color:var(--ink);cursor:pointer}
+.szegm button.on{background:var(--blue);color:#fff}
 .lgy-tarsak .tsor{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .lgy-tarsak select{font:inherit;font-size:.85em;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);max-width:60%}
 .pont.kapcsolo{cursor:pointer} .pont.kapcsolo input{width:22px;height:22px}
@@ -252,26 +255,27 @@ const READINGS = {
    ===================================================================== */
 const STEPS = {
   nyitas: { sec:"Megnyitás", title:"Köszöntés",
-    say:["Szervusztok! Szeretettel köszöntök mindenkit az Anonim Alkoholisták {csoport} csoportjának {tipus} gyűlésén!",
-         "{nev} vagyok, {jelzo}."],
-    next:"erdeklodo" },
+    say:["Sziasztok, {nev} vagyok, {jelzo}.",
+         "Szeretettel köszöntök mindenkit a {csoport} csoport mai <b>{tipus}</b> gyűlésén!",
+         "Megkérem társunkat, hogy olvassa fel a Meghatározásunkat!"],
+    note:"Várd meg, amíg a társ felolvassa.", read:"meghatarozas", next:"erdeklodo" },
 
-  /* csak nyitott gyűlésen – zártnál a „kihagy” lépésre ugrik */
-  erdeklodo: { sec:"Megnyitás", title:"Érdeklődő a teremben?", kihagy:"meghatarozas",
-    say:["<span class='q'>Van a teremben érdeklődő, nem alkoholista társ?</span>"], note:"Nézz körbe – ha nincs, mehetsz tovább.",
-    yes:"nyitott_kerdes", no:"meghatarozas", yesLabel:"Van", noLabel:"Nincs" },
-  nyitott_kerdes: { sec:"Megnyitás", title:"Lehet a gyűlés nyitott?",
-    say:["Mivel van a teremben érdeklődő, nem alkoholista társ, megkérdezem: <span class='q'>lehet a gyűlésünk nyitott?</span>"],
-    note:"Várd meg, van-e ellenvetés.",
-    yes:"nyitott_ellenvetes", no:"meghatarozas", yesLabel:"Van ellenvetés", noLabel:"Nincs ellenvetés", yesStyle:"no", noStyle:"yes" },
-  nyitott_ellenvetes: { sec:"Megnyitás", title:"Ellenvetés volt",
-    say:["Megkérjük nem függő társunkat, hogy a gyűlésen ne vegyen részt. Megértését köszönjük!",
-         "A gyűlés végén szívesen elbeszélgetünk vele is."],
-    next:"meghatarozas" },
-
-  meghatarozas: { sec:"Megnyitás", title:"A közösség meghatározása",
-    say:["Megkérem társunkat a közösség meghatározásának felolvasására!"],
-    note:"Várd meg, amíg a társ felolvassa.", read:"meghatarozas", next:"orom" },
+  /* csak zárt gyűlésen – nyitottnál a „kihagy” lépésre ugrik */
+  erdeklodo: { sec:"Megnyitás", title:"Érdeklődő a teremben?", kihagy:"orom",
+    say:["<span class='q'>Van-e közöttünk olyan, aki nem alkoholproblémákkal küzd, de szeretne a gyűlésen részt venni?</span>"],
+    yes:"erd_nev", no:"orom", yesLabel:"Van", noLabel:"Nincs" },
+  erd_nev: { sec:"Megnyitás", title:"Az érdeklődő",
+    say:["<span class='q'>Mondanál egy keresztnevet, és hogy milyen célból vagy itt?</span>"],
+    note:"Várd meg a választ.", next:"nyitott_kerdes" },
+  nyitott_kerdes: { sec:"Megnyitás", title:"Legyen-e nyitott a gyűlés?",
+    say:["Megkérdezem a többieket, hogy legyen-e nyitott a gyűlésünk! <span class='q'>Van valakinek fenntartása?</span>"],
+    yes:"nyitott_ellenvetes", no:"nyitott_lett", yesLabel:"Van fenntartás", noLabel:"Nincs", yesStyle:"no", noStyle:"yes" },
+  nyitott_ellenvetes: { sec:"Megnyitás", title:"Fenntartás volt",
+    say:()=> ["Megkérem a gyűlés iránt érdeklődőt, hogy a gyűlésen ne vegyen részt, de " + nyitottGyulesek() + " szívesen látjuk, illetve a gyűlés után szívesen állunk a rendelkezésére."],
+    next:"orom" },
+  nyitott_lett: { sec:"Megnyitás", title:"Nyitott lett a gyűlés",
+    say:["Akkor a mai gyűlésünk nyitott. Kérjük, figyelmesen hallgassa a hozzászólásainkat, a gyűlés végén kérdéseit szívesen fogadjuk!"],
+    next:"orom" },
 
   orom: { sec:"Megnyitás", title:"Öröm, bánat",
     say:["<span class='q'>Volt-e valakinek olyan öröme vagy bánata, amit röviden meg szeretne osztani a közösséggel, és az alkohollal vagy a felépülésével kapcsolatos?</span>"],
@@ -285,12 +289,13 @@ const STEPS = {
     say:["Mi tegeződünk, hozzászólási szándékunkat kézfeltartással jelezzük.",
          "Nem vágunk egymás szavába, és mindenkit végighallgatunk. Nem hivatkozunk, és nem minősítjük más véleményét. Nincs kioktatás, számonkérés, elítélés, és nem bonyolódunk vitába.",
          "Csak magunkról, érzéseinkről, az alkohollal és a felépülésünkkel kapcsolatos tapasztalatainkról beszélünk, egyes szám első személyben. Csak őszinte szót vagy semmit!",
-         "Kérjük, mindenki tartózkodjon a hosszadalmas hozzászólástól és az ide nem illő beszédtől!"],
+         "Kérjük, mindenki tartózkodjon a hosszadalmas hozzászólástól és az ide nem illő beszédtől!",
+         "Nem illik a mobiltelefonokat bekapcsolva hagyni! Ha eltávoztok, semmi ne kerüljön ki a szoba falai közül!"],
     next:"uj" },
 
   uj: { sec:"Új társ", title:"Első alkalom",
     say:["<span class='q'>Van-e közöttünk olyan, aki először jár AA-gyűlésen, és alkoholproblémája van?</span>"],
-    yes:"uj_nev", no:"telefon", yesLabel:"Van", noLabel:"Nincs" },
+    yes:"uj_nev", no:"erem_0", yesLabel:"Van", noLabel:"Nincs" },
 
   uj_nev: { sec:"Új társ", title:"Bemutatkozás",
     say:["<span class='q'>Mondanál egy keresztnevet?</span>"],
@@ -304,9 +309,9 @@ const STEPS = {
     say:["<span class='q'>Pár szóval beszélnél magadról?</span>"],
     note:"Várd meg, amíg befejezi.", next:"uj_erem" },
 
-  uj_erem: { sec:"Új társ", title:"Érme átadása",
-    say:["Megkérem társunkat, hogy adja át az érmét az AA nevében!"],
-    note:"Várd meg az átadást és a köszöntést.", next:"uj_meg" },
+  uj_erem: { sec:"Új társ", title:"Üdvözlés",
+    say:["Megkérem társunkat, hogy üdvözölje társunkat az AA nevében!"],
+    note:"Várd meg az üdvözlést.", next:"uj_meg" },
 
   uj_hallgass: { sec:"Új társ", title:"Ha ivott",
     say:["Akkor most megkérünk, hogy a gyűlés végéig hallgass bennünket!",
@@ -314,18 +319,8 @@ const STEPS = {
     next:"uj_meg" },
 
   uj_meg: { sec:"Új társ", title:"Van-e még új társ?",
-    say:["<span class='q'>Van-e még közöttünk más is, aki először jár AA-gyűlésen?</span>"],
-    yes:"uj_nev", no:"telefon", yesLabel:"Van", noLabel:"Nincs" },
-
-  telefon: { sec:"Megnyitás", title:"Telefonok, anonimitás",
-    say:["Nem illik a mobiltelefonokat bekapcsolva hagyni!",
-         "Ha eltávoztok, semmi ne kerüljön ki a szoba falai közül!"],
-    next:"erem" },
-
-  erem: { sec:"Érmék, születésnapok", title:"Éremesély",
-    say:["<span class='q'>Van-e valakinek éremesélye?</span>","24 óra, 1 hónap, 2 hónap, 3 hónap, 6 hónap, 9 hónap?"],
-    note:"Ha <b>Van</b>: egyesével végigkérdezed a fokozatokat.",
-    yes:"erem_0", no:"szulinap", yesLabel:"Van", noLabel:"Nincs" },
+    say:["<span class='q'>Van-e még közöttünk olyan, aki először jár AA-gyűlésen, és alkoholproblémája van?</span>"],
+    yes:"uj_nev", no:"erem_0", yesLabel:"Van", noLabel:"Nincs" },
 
   szulinap: { sec:"Érmék, születésnapok", title:"Születésnap",
     say:["<span class='q'>Kíván-e valaki születésnapot bejelenteni?</span>"],
@@ -349,39 +344,42 @@ const STEPS = {
 
   hagyomanyok: { sec:"Felolvasások", title:"A 12 Hagyomány",
     say:["Megkérem társunkat, hogy olvassa fel az AA 12 Hagyományát!"],
-    note:"Várd meg a felolvasást.", read:"hagyomanyok12", next:"kovtema" },
-
-  kovtema: { sec:"Téma", title:"A következő gyűlés témája",
-    say:()=> ["A következő gyűlésünk témája: <b>{tema}</b>."].concat(erzeskor(settings.tema) ? [] : ["<span class='q'>Ki vállalja a téma felvezetését?</span>"],
-      kovLgy() ? ["A jövő heti gyűlés előtt <b>17 órától lelkiismereti gyűlés</b> lesz. Megkérek mindenkit, hogy aki tud, vegyen részt a csoportunk munkájában!"] : []),
-    inputs:()=> [{ key:"tema", label:"Következő gyűlés témája" }].concat(erzeskor(settings.tema) ? [] : [{ key:"kovFelvezeto", label:"Felvezeti", nev:true }]),
-    note:()=> (()=>{ const n = napKodjai(kovHetfo()); return n.kodok.length ? `A Gyűléseink szerint jövő héten: <b>${esc(kodNevek(n.kodok))}</b>.<br>` : ""; })()
-      + (erzeskor(settings.tema) ? "Érzéskörnél nem kérdezel rá a felvezetésre." : "Ha valaki vállalja, válaszd ki a nevét – jövő héten az app ezt mondja be."),
-    next:"temaatadas" },
+    note:"Várd meg a felolvasást.", read:"hagyomanyok12", next:"temaatadas" },
 
   temaatadas: { sec:"Téma", title:"A mai téma",
-    say:()=> ["A mai gyűlésünk témája: <b>{maitema}</b>."].concat(
-      erzeskor(settings.maiTema) ? ["Körbemegy a szó: mindenki elmondhatja, hogyan érzi magát."]
-      : settings.maiFelvezeto ? ["Átadom a szót <b>{felvezeto}</b> társunknak!"]
-      : ["Átadom a szót társunknak, aki felvezeti a mai témát."]),
+    say:()=> erzeskor(settings.maiTema) ? ["A mai gyűlésünk érzéskör: ki, milyen érzésekkel érkezett, mit hoztatok magatokkal. <span class='q'>Ki kezdi?</span>"]
+      : settings.maiFelvezeto ? ["A mai gyűlésünk témája <b>{maitema}</b>, amit <b>{felvezeto}</b> társunk fog felvezetni. Átadom neki a szót!"]
+      : ["A mai gyűlésünk témája <b>{maitema}</b>. Átadom a szót társunknak, aki felvezeti!"],
     inputs:()=> [{ key:"maiTema", label:"A mai gyűlés témája" }].concat(erzeskor(settings.maiTema) ? [] : [{ key:"maiFelvezeto", label:"Felvezeti", nev:true }]),
-    note:()=> erzeskor(settings.maiTema) ? "<b>Teendő:</b> a kör végén lépj tovább." : "<b>Teendő:</b> hallgasd végig a felvezetést.",
+    note:()=> erzeskor(settings.maiTema) ? "<b>Teendő:</b> körbemegy a szó. A 7. Hagyományt közben olvasd fel (következő lépés)." : "<b>Teendő:</b> hallgasd végig a felvezetést.",
     next:()=> erzeskor(settings.maiTema) ? "hetedik" : "hozzaszolasok",
-    nextLabel:()=> erzeskor(settings.maiTema) ? "A kör vége – Tovább" : "Felvezetés vége – Tovább" },
+    nextLabel:()=> erzeskor(settings.maiTema) ? "Tovább" : "Felvezetés vége – Tovább" },
 
   hozzaszolasok: { sec:"Téma", title:"Hozzászólások",
-    say:["Megköszönjük társunknak a megosztását, átadom nektek a szót!"],
-    note:"<b>Teendő:</b> hozzászólások. Figyeld a fejlécben az időt, és ha közeledik a gyűlés vége, lépj tovább.",
-    next:"hetedik", nextLabel:"A gyűlés vége felé – Tovább" },
+    say:["Köszönjük a megosztást, és most a tiétek a szó!"],
+    note:"<b>Teendő:</b> hozzászólások. A 7. Hagyományt közben olvasd fel (következő lépés).",
+    next:"hetedik" },
 
-  hetedik: { sec:"Zárás", title:"7. Hagyomány",
-    say:["Felhívom a figyelmeteket a 7. Hagyományra, miszerint:",
-         "„Minden A.A.-csoport legyen teljesen önfenntartó, hárítsa el a külső hozzájárulásokat.”"],
-    next:"vege" },
+  hetedik: { sec:"Téma", title:"7. Hagyomány – a megosztások közben",
+    say:["Közben ne feledkezzünk meg a 7. Hagyományról: „Minden A.A.-csoport legyen teljesen önfenntartó, hárítsa el a külső hozzájárulásokat.”"],
+    note:"A kosár körbemegy. Folytatódnak a megosztások – figyeld a fejlécben az időt, és ha lejárt, lépj tovább.",
+    next:"vege", nextLabel:"A gyűlésidő lejárt – Tovább" },
 
-  vege: { sec:"Zárás", title:"Szolgálati közlemény",
-    say:["A mai gyűlésidőnk sajnos elfogyott!",
-         "<span class='q'>A zárszó és az ima előtt szolgálati közleményt kíván-e valaki bejelenteni?</span>"],
+  vege: { sec:"Zárás", title:"A gyűlésidő lejárt",
+    say:["A mai gyűlésidőnk sajnos lejárt. De ha valakiben még maradt, amit nem szeretne hazavinni, kérem, röviden ossza meg velünk!"],
+    note:"Várd meg az esetleges rövid hozzászólásokat.", next:"kovtema" },
+
+  kovtema: { sec:"Zárás", title:"A jövő heti téma",
+    say:()=> (erzeskor(settings.tema) ? ["A jövő héten érzéskör lesz, ezzel kapcsolatos megosztásokat várunk."]
+        : ["A jövő heti témánk <b>{tema}</b>. <span class='q'>Ki szeretne felvezetést vállalni?</span>"])
+      .concat(kovLgy() ? ["Felhívom a figyelmeteket, hogy a jövő héten <b>Lelkiismereti gyűlés</b> is lesz. Várunk minden tagot a csoport működésének megbeszélésére!"] : []),
+    inputs:()=> [{ key:"tema", label:"A jövő heti téma" }].concat(erzeskor(settings.tema) ? [] : [{ key:"kovFelvezeto", label:"Felvezeti", nev:true }]),
+    note:()=> (()=>{ const n = napKodjai(kovHetfo()); return n.kodok.length ? `A Gyűléseink szerint jövő héten: <b>${esc(kodNevek(n.kodok))}</b>.<br>` : ""; })()
+      + (erzeskor(settings.tema) ? "" : "Ha valaki vállalja, válaszd ki a nevét – jövő héten az app ezt mondja be."),
+    next:"kozlemeny_k" },
+
+  kozlemeny_k: { sec:"Zárás", title:"Szolgálati közlemény",
+    say:["<span class='q'>A zárszó és az ima előtt szolgálati közleményt kíván-e valaki bejelenteni?</span>"],
     yes:"kozlemeny", no:"zarszo", yesLabel:"Van", noLabel:"Nincs" },
 
   kozlemeny: { sec:"Zárás", title:"Közlemények",
@@ -389,11 +387,11 @@ const STEPS = {
     next:"zarszo", nextLabel:"Bejelentések vége – Tovább" },
 
   zarszo: { sec:"Zárás", title:"Zárszó",
-    say:["Megkérem társunkat, hogy a Zárszót olvassa fel!"],
-    note:"Kétféle zárszó van, a felolvasó választ közülük. Várd meg a felolvasást.", read:["zarszo1","zarszo2"], next:"ima" },
+    say:["Megkérem társunkat a gyűlés végi zárszó felolvasására!"],
+    note:"A lap két oldalán két zárszó van, a felolvasó választ – de olvashat mást is (pl. a Napi elmélkedésekből). Várd meg a felolvasást.", read:["zarszo1","zarszo2"], next:"ima" },
 
   ima: { sec:"Zárás", title:"A Lelki Béke Imája",
-    say:["Köszönöm, hogy szolgálhattam!","És most mondjuk el közösen a Lelki Béke Imáját!"],
+    say:["Köszönöm, hogy szolgálhattam! Most kérem, hogy közösen mondjuk el együtt a Békeimát!"],
     read:"ima", readOpen:true, next:"_rogzites", nextLabel:"Tovább: pénztár és érmék →" }
 };
 
@@ -403,7 +401,7 @@ const MEDALS = ["24 óra","1 hónap","2 hónap","3 hónap","6 hónap","9 hónap"
 MEDALS.forEach((m,i)=>{
   const nextQ = i < MEDALS.length-1 ? "erem_"+(i+1) : "szulinap";
   STEPS["erem_"+i] = { sec:"Érmék, születésnapok", title:"Érme: "+m,
-    say:["<span class='q'>"+m+"?</span>"], note:"Nézz körbe.",
+    say:["<span class='q'>Van-e valakinek "+m.replace(/óra$/,"órás").replace(/hónap$/,"hónapos")+" éremesélye?</span>"], note: i===0 ? "Sorban végigmész a fokozatokon." : "Nézz körbe.",
     yes:"erem_"+i+"_b", no:nextQ, yesLabel:"Van", noLabel:"Nincs" };
   STEPS["erem_"+i+"_b"] = { sec:"Érmék, születésnapok", title:"Érme: "+m+" – bemutatkozás",
     say:["Kérlek, mutatkozz be!"], note:"Várd meg, amíg bemutatkozik.", next:"erem_"+i+"_a" };
@@ -415,8 +413,8 @@ MEDALS.forEach((m,i)=>{
 });
 
 /* A haladásjelző sávhoz: a fő vonal sorrendje */
-const MAIN = ["nyitas","meghatarozas","orom","szabalyok","uj","telefon","erem","szulinap","hogyan","hagyomanyok",
-  "kovtema","temaatadas","hozzaszolasok","hetedik","vege","zarszo","ima","_rogzites","_vege"];
+const MAIN = ["nyitas","erdeklodo","orom","szabalyok","uj","erem_0","szulinap","hogyan","hagyomanyok",
+  "temaatadas","hozzaszolasok","hetedik","vege","kovtema","kozlemeny_k","zarszo","ima","_rogzites","_vege"];
 function progress(){
   const path = state.history.concat(state.current);
   for(let i=path.length-1;i>=0;i--){ const k = MAIN.indexOf(path[i]); if(k>=0) return k/(MAIN.length-1); }
@@ -462,6 +460,24 @@ function kovLgy(){
   d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7));   // a következő hétfő
   const utana = new Date(d); utana.setDate(d.getDate() + 7);
   return utana.getMonth() !== d.getMonth();
+}
+/* „minden hónap első, nyitott gyűlésén” – a Gyűléseinkből */
+function nyitottGyulesek(){
+  const SORSZ = { "1":"első", "2":"második", "3":"harmadik", "4":"negyedik", "5":"ötödik", "u":"utolsó" };
+  const l = kodSorokBol(gyKodSzoveg()).filter(r=> r.v && r.kodok.indexOf("NY")>=0 && SORSZ[r.v]);
+  return l.length ? "minden hónap " + l.map(r=>SORSZ[r.v]).join(" és ") + ", nyitott gyűlésén" : "a nyitott gyűléseinken";
+}
+/* a gyűlés témája a Gyűléseink kódjaiból (pl. „lépésgyűlés”, érzésnél „Érzéskör”) – csak üres mező kitöltésére */
+function temaKodokbol(d){
+  const k = napKodjai(d).kodok.filter(x=> ["Z","NY","A"].indexOf(x) < 0);
+  if(k.indexOf("É") >= 0) return "Érzéskör";
+  return kodNevek(k);
+}
+function temaElotolt(){
+  let v = false;
+  if(!settings.maiTema){ const t = temaKodokbol(maiHetfo()); if(t){ settings.maiTema = t; v = true; } }
+  if(!settings.tema){ const t = temaKodokbol(new Date(maiHetfo().getTime() + 7*864e5)); if(t){ settings.tema = t; v = true; } }
+  if(v) saveSettings();
 }
 /* érzéskör: nincs felvezető, a szó körbemegy */
 function erzeskor(t){ return /érzés/i.test(t || ""); }
@@ -570,7 +586,7 @@ function ask(text, onYes){
 }
 
 /* ---------- navigáció ---------- */
-function go(id){ while(STEPS[id] && STEPS[id].kihagy && settings.tipus !== "nyitott") id = STEPS[id].kihagy; state.history.push(state.current); state.current = id; saveSession(); render(); window.scrollTo(0,0); }
+function go(id){ while(STEPS[id] && STEPS[id].kihagy && settings.tipus === "nyitott") id = STEPS[id].kihagy; state.history.push(state.current); state.current = id; saveSession(); render(); window.scrollTo(0,0); }
 function back(){ if(!state.history.length) return; state.current = state.history.pop(); saveSession(); render(); window.scrollTo(0,0); }
 
 function startMeeting(){
@@ -996,17 +1012,13 @@ function renderMGyules(){
     ${(()=>{ const k = kovetkezoTema(); return k.tema ? `<p class="note">A ${maGyulesnap()?"mai":"következő"} gyűlés témája: <b>${esc(k.tema)}</b>${k.felv && !erzeskor(k.tema) ? ` – felvezeti: <b>${esc(k.felv)}</b>` : ""}</p>` : ""; })()}
     ${menuGombok([
       { v:"gyules_elott", cim:"Gyűlés előtt…", al:"ellenőrző lista" },
-      { v:"gyules_inditas", cim:"Zárt gyűlés", al:"csak alkoholisták" },
-      { v:"gyules_inditas", cim:"Nyitott gyűlés", al:"érdeklődők is" },
+      { v:"gyules_inditas", cim:"Gyűlés indítása", al:"zárt vagy nyitott – a Gyűléseink szerint" },
       { v:"gyuleseink", cim:"Gyűléseink", al:"a hónap gyűlései", honnan:"m:gyules" }
     ])}`);
-  { const k = napKodjai(maiHetfo()).kodok, b = document.querySelectorAll("[data-go]");
-    if(k.indexOf("Z")>=0) b[1].classList.add("ajanlott"); else if(k.indexOf("NY")>=0) b[2].classList.add("ajanlott"); }
   const gombok = document.querySelectorAll("[data-go]");
-  gombok[1].onclick = ()=>{ settings.tipus = "zárt"; saveSettings(); megy("gyules_inditas"); };
-  gombok[2].onclick = ()=>{ settings.tipus = "nyitott"; saveSettings(); megy("gyules_inditas"); };
   gombok[0].onclick = ()=> megy("gyules_elott");
-  gombok[3].onclick = ()=> megy("gyuleseink", "m:gyules");
+  gombok[1].onclick = ()=> megy("gyules_inditas");
+  gombok[2].onclick = ()=> megy("gyuleseink", "m:gyules");
   if(fut) $("g_foly").onclick = ()=>{ showHome = false; view = null; keepAwake(); render(); };
 }
 
@@ -1022,12 +1034,19 @@ function renderGyulesElott(){
 }
 
 function renderGyulesInditas(){
-  temaGorget();
+  temaGorget(); temaElotolt();
+  if(settings.tipusNap !== ma()){   // naponta egyszer a Gyűléseink szerint állítjuk be
+    const k = napKodjai(maiHetfo()).kodok;
+    if(k.indexOf("NY")>=0) settings.tipus = "nyitott"; else if(k.indexOf("Z")>=0) settings.tipus = "zárt";
+    settings.tipusNap = ma(); saveSettings();
+  }
   const zart = settings.tipus === "zárt";
-  nezetKeret(zart ? "Zárt gyűlés" : "Nyitott gyűlés", "Gyűlésvezetés", `
+  nezetKeret("Gyűlés indítása", "Gyűlésvezetés", `
+    <div class="field"><span>A mai gyűlés</span><div class="szegm"><button type="button" id="f_zart" class="${zart?"on":""}">Zárt</button><button type="button" id="f_nyitott" class="${zart?"":"on"}">Nyitott</button></div></div>
+    <p class="note" style="margin-top:-4px">${zart ? "Zárt gyűlésen az app rákérdez, van-e érdeklődő, és ha van, a társak döntenek." : "Nyitott gyűlésen nem kérdezel rá az érdeklődőkre."}</p>
     <label class="field"><span>A keresztneved</span><input id="f_nev" value="${esc(settings.nev)}" placeholder="pl. Vili" autocomplete="off"></label>
     ${jelzoValaszto()}
-    <label class="field"><span>Csoport (így hangzik el: „az Anonim Alkoholisták <i>…</i> csoportjának”)</span><input id="f_csoport" value="${esc(settings.csoport)}"></label>
+    <label class="field"><span>Csoport (így hangzik el: „a <i>…</i> csoport mai gyűlésén”)</span><input id="f_csoport" value="${esc(settings.csoport)}"></label>
     <label class="field"><span>A mai gyűlés témája</span><input id="f_maitema" value="${esc(settings.maiTema||"")}" autocomplete="off"></label>
     <label class="field" id="f_felvsor"${erzeskor(settings.maiTema)?' style="display:none"':""}><span>Felvezeti (aki a múlt héten vállalta)</span><select id="f_felv">${nevOpciok(settings.maiFelvezeto||"", "– nem tudom / senki –")}</select></label>
     <label class="field"><span>A következő gyűlés témája (ráér a gyűlésen is)</span><input id="f_tema" value="${esc(settings.tema)}"></label>
@@ -1036,6 +1055,8 @@ function renderGyulesInditas(){
     `<div class="choices"><button class="btn yes" id="start">Gyűlés indítása</button></div>`);
   const bind = (id,key)=> $(id).addEventListener("input", e=>{ settings[key] = e.target.value.trim(); saveSettings(); });
   bind("f_nev","nev"); bind("f_csoport","csoport"); bind("f_tema","tema"); bind("f_maitema","maiTema"); jelzoKotes();
+  $("f_zart").onclick = ()=>{ settings.tipus = "zárt"; saveSettings(); const y = window.scrollY; renderGyulesInditas(); window.scrollTo(0,y); };
+  $("f_nyitott").onclick = ()=>{ settings.tipus = "nyitott"; saveSettings(); const y = window.scrollY; renderGyulesInditas(); window.scrollTo(0,y); };
   $("f_tema").addEventListener("input", ()=>{ settings.kovTemaNap = gyNap(); saveSettings(); });
   $("f_maitema").addEventListener("input", ()=>{ settings.kovTemaNap = gyNap(); saveSettings(); $("f_felvsor").style.display = erzeskor(settings.maiTema) ? "none" : ""; });
   $("f_felv").addEventListener("change", e=>{ if(e.target.value!=="__uj__"){ settings.maiFelvezeto = e.target.value; settings.kovTemaNap = gyNap(); saveSettings(); } });
@@ -1796,6 +1817,7 @@ function render(){
     return;
   }
   if(state.current === "_rogzites"){ renderRogzites(); return; }
+  if(!STEPS[state.current]) state.current = { meghatarozas:"orom", telefon:"erem_0", erem:"erem_0" }[state.current] || "nyitas";   // régi, megszűnt lépések
   const s0 = STEPS[state.current];
   const s = Object.assign({}, s0, { say:ert(s0.say), note:ert(s0.note), next:ert(s0.next), nextLabel:ert(s0.nextLabel), inputs:ert(s0.inputs) });
   $("hdrTitle").textContent = s.sec;
