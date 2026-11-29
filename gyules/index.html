@@ -414,7 +414,10 @@ MEDALS.forEach((m,i)=>{
     say:["<span class='q'>Van-e valakinek "+m.replace(/óra$/,"órás").replace(/hónap$/,"hónapos")+" éremesélye?</span>"], note: i===0 ? "Sorban végigmész a fokozatokon." : "Nézz körbe.",
     yes:"erem_"+i+"_b", no:nextQ, yesLabel:"Van", noLabel:"Nincs" };
   STEPS["erem_"+i+"_b"] = { sec:"Érmék, születésnapok", title:"Érme: "+m+" – bemutatkozás",
-    say:["Kérlek, mutatkozz be!"], note:"Várd meg, amíg bemutatkozik.", next:"erem_"+i+"_a" };
+    say:["Kérlek, mutatkozz be!"], note:"Várd meg, amíg bemutatkozik, és kérdezd meg: érmét vagy kulcstartót kér?",
+    yes:"erem_"+i+"_a", no:"erem_"+i+"_k", yesLabel:"Érmét kér", noLabel:"Kulcstartót kér", yesStyle:"next", noStyle:"next" };
+  STEPS["erem_"+i+"_k"] = { sec:"Érmék, születésnapok", title:"Kulcstartó: "+m+" – átadás",
+    say:["Megkérem társunkat, hogy adja át a kulcstartót az AA nevében!"], note:"Várd meg az átadást és a köszöntést.", next:"erem_"+i+"_m" };
   STEPS["erem_"+i+"_a"] = { sec:"Érmék, születésnapok", title:"Érme: "+m+" – átadás",
     say:["Megkérem társunkat, hogy adja át az érmét az AA nevében!"], note:"Várd meg az átadást és a köszöntést.", next:"erem_"+i+"_m" };
   STEPS["erem_"+i+"_m"] = { sec:"Érmék, születésnapok", title:"Érme: "+m+" – van-e még?",
@@ -1094,7 +1097,10 @@ function renderGyulesInditas(){
 function atadottErmek(){
   const path = state.history.concat(state.current);
   const out = [];
-  MEDALS.forEach((m,i)=>{ const n = path.filter(x=>x==="erem_"+i+"_a").length; if(n) out.push({ cikk:m, db:n }); });
+  MEDALS.forEach((m,i)=>{
+    const n = path.filter(x=>x==="erem_"+i+"_a").length; if(n) out.push({ cikk:m, db:n });
+    const k = path.filter(x=>x==="erem_"+i+"_k").length; if(k) out.push({ cikk:"Kulcstartó – "+m, db:k });   // ki mit kér: érmét vagy kulcstartót
+  });
   return { ermek: out, szulinap: path.filter(x=>x==="szn_kosz").length };
 }
 function renderRogzites(){
@@ -1237,7 +1243,7 @@ function renderKeszlet(){
   if($("k_leltar")) $("k_leltar").onclick = ()=> megy("leltar", "keszlet");
 }
 function cikkPanel(k){
-  const erme = k.fajta === "Érme";
+  const erme = k.fajta === "Érme" || k.fajta === "Kulcstartó";   // ezeket átadjuk, nem eladjuk
   const modok = erme ? ["Átadás","Beszerzés","Korrekció"] : ["Beszerzés","Ajándék","Korrekció"];
   $("modalText").innerHTML = `<b>${esc(k.cikk)}</b><br><span class="muted">Készlet: ${k.db} db${k.ar!=null?" · "+ft(k.ar):""}</span>
     ${erme?"":`<p class="note">Eladás: Irodalom → Irodalomeladás.</p>`}
