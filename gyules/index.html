@@ -884,7 +884,7 @@ const SZULO = {
   "m:gyules":null, "m:irodalom":null, "m:penztar":null, "m:titkar":null, tarsaim:null, hozzaferes:null, sor:"hozzaferes",
   gyules_elott:"m:gyules", gyules_inditas:"m:gyules",
   konyvek:"m:irodalom", pamfletek:"m:irodalom", eladas:"m:irodalom", keszlet:"m:irodalom", leltar:"keszlet",
-  h7:"m:penztar", egyeb_be:"m:penztar", egyeb_ki:"m:penztar", szamolas:"m:penztar", egyenleg:"m:penztar", naplo:"m:penztar",
+  h7:"m:penztar", egyeb_be:"m:penztar", egyeb_ki:"m:penztar", szamolas:"m:penztar", egyenleg:"m:penztar", naplo:"egyenleg",
   lgy:"m:titkar", adatlap:"m:titkar", tars_szerk:"tarsaim", gyuleseink:"m:titkar"
 };
 let honnan = {};   // ha egy nézetbe máshonnan jöttünk (pl. Titkár → Készlet), oda megyünk vissza
@@ -1423,8 +1423,7 @@ function renderMPenztar(){
       { v:"egyeb_be", cim:"Egyéb bevétel" },
       { v:"egyeb_ki", cim:"Egyéb kiadás" },
       { v:"szamolas", cim:"Pénz megszámolása", al:"címletenként" },
-      { v:"egyenleg", cim:"Egyenleg", al:"készpénz, bank" },
-      { v:"naplo", cim:"Napló", al:"minden tétel" }
+      { v:"egyenleg", cim:"Egyenleg", al:"készpénz, bank, napló" }
     ])}`);
   menuKotes();
 }
@@ -1532,6 +1531,7 @@ function renderEgyenleg(){
   nezetKeret("Egyenleg", "Pénztár", `
     <div class="item" style="cursor:default"><div class="grow"><b>Készpénz</b><br><span class="muted">a napló szerint</span></div><div class="db">${db?ft(db.egyenleg):"–"}</div></div>
     <div class="item" style="cursor:default"><div class="grow"><b>Bankszámla</b><br><span class="muted">egyelőre nincs</span></div><div class="db" style="color:var(--text-secondary)">–</div></div>
+    ${menuGombok([{ v:"naplo", cim:"Napló", al:"minden tétel" }])}
     <h2 class="sub">Legutóbbi pénzszámolás</h2>
     ${sz ? `<p class="muted">${esc(hosszuDatum(sz.datum))} · számolta: ${esc(sz.szamolta||"")} · ${sz.elteres?`eltérés: ${sz.elteres>0?"+":""}${ft(sz.elteres)}`:"egyezett"}</p>
       <table class="tabla">${CIMLETEK.filter(c=>sz.cimletek[c]).map(c=>`<tr><td>${c.toLocaleString("hu-HU")} Ft</td><td>× ${sz.cimletek[c]}</td><td>${ft(c*sz.cimletek[c])}</td></tr>`).join("")}
@@ -1539,6 +1539,7 @@ function renderEgyenleg(){
       : `<p class="muted">Még nem volt pénzszámolás az alkalmazással.</p>`}
     ${frissitveSor()}`,
     `<div class="choices"><button class="btn next" id="eg_sz">Pénz megszámolása</button></div>`);
+  menuKotes();
   $("eg_sz").onclick = ()=> megy("szamolas", "egyenleg");
 }
 let nSzuro = "";
