@@ -1911,6 +1911,7 @@ function renderView(){
 
 function render(){
   if(!kapcs.kod){ view = null; showHome = true; }   // belépés nélkül csak az üzenet (vagy a belépő űrlap) látszik
+  helyMent();
   if(view){ renderView(); return; }
   if(!state || showHome){ renderHome(); return; }
   tick();
@@ -2255,7 +2256,18 @@ if(settings.tipus !== "zárt" && settings.tipus !== "nyitott"){ settings.tipus =
 applyLook();
 /* régi témabejegyzés hétközi napra (próba): egyszer a táblázat állását vesszük át */
 if(settings.kovTemaNap && !settings.temaV2){ if(gyNap(settings.kovTemaNap) !== settings.kovTemaNap) settings.kovTemaNap = ""; settings.temaV2 = 1; saveSettings(); }
-render();
+/* Frissítés (újratöltés) után ott folytatjuk, ahol voltunk. A sessionStorage csak az újratöltést éli túl:
+   ha az appot bezárják és újra megnyitják, továbbra is a kezdőlap jön. */
+function helyMent(){ try{ sessionStorage.setItem("aa_hely", JSON.stringify({ view, showHome, honnan, lgyBent, belepNyitva })); }catch(e){} }
+addEventListener("pagehide", ()=>{ try{ sessionStorage.setItem("aa_gorgetes", String(window.scrollY)); }catch(e){} });
+let hely = null; try{ hely = JSON.parse(sessionStorage.getItem("aa_hely") || "null"); }catch(e){}
+if(hely){
+  view = hely.view === "tars_szerk" ? "tarsaim" : (hely.view || null);   // a szerkesztett társ adatai nem maradnak meg, ezért a listára térünk vissza
+  showHome = !!hely.showHome; honnan = hely.honnan || {}; lgyBent = !!hely.lgyBent; belepNyitva = !!hely.belepNyitva;
+  if(!showHome && !view && !folyoGyules()) showHome = true;
+}
+try{ render(); }catch(e){ view = null; showHome = true; render(); }
+if(hely){ const y = +(sessionStorage.getItem("aa_gorgetes") || 0); if(y) setTimeout(()=> window.scrollTo(0, y), 0); }
 updateSorJelzo();
 szinkron();
 /* megnyitáskor (és ha visszatér az alkalmazásba): friss adatok a háttérben */
