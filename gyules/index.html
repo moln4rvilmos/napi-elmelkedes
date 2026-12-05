@@ -1246,8 +1246,9 @@ function renderBoritok(fajta){
 /* --- irodalomeladás: kosár --- */
 let kosar = {}, eFajta = "Könyv";
 function renderEladas(){
-  const mind = (db ? db.keszlet : []).filter(k=>k.fajta!=="Érme");
-  const eFajtak = fajtak().filter(f=>f!=="Érme");
+  const ATADJUK = ["Érme","Kulcstartó"];   // ezeket nem eladjuk, hanem a gyűlésen átadjuk (a kulcstartót érme helyett, ha kérik)
+  const mind = (db ? db.keszlet : []).filter(k=>ATADJUK.indexOf(k.fajta) < 0);
+  const eFajtak = fajtak().filter(f=>ATADJUK.indexOf(f) < 0);
   if(eFajtak.indexOf(eFajta) < 0) eFajta = eFajtak[0];
   const lista = mind.filter(k=>k.fajta===eFajta).sort((a,b)=> a.cikk.localeCompare(b.cikk,"hu"));
   const kosarban = f=> mind.filter(k=>k.fajta===f && kosar[k.cikk]).reduce((s,k)=>s+kosar[k.cikk],0);
