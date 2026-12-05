@@ -2266,6 +2266,16 @@ if(hely){
   showHome = !!hely.showHome; honnan = hely.honnan || {}; lgyBent = !!hely.lgyBent; belepNyitva = !!hely.belepNyitva;
   if(!showHome && !view && !folyoGyules()) showHome = true;
 }
+/* Félbehagyott beírások (leltár, eladás kosara, pénzszámolás, gyűlés előtti teendők) megőrzése:
+   frissítést és az app bezárását is túlélik; sikeres rögzítéskor maguktól kiürülnek. */
+function piszkMent(){ try{ localStorage.setItem("aa_piszkozat", JSON.stringify({ leltarSzam, lFajta, lSz, lEl, lDatum, kosar, eFajta, szamDb, elottPipa, ido: Date.now() })); }catch(e){} }
+(function(){ let p = null; try{ p = JSON.parse(localStorage.getItem("aa_piszkozat") || "null"); }catch(e){}
+  if(!p || Date.now() - (p.ido||0) > 14*864e5) return;   // két hétnél régebbi piszkozatot elengedünk
+  leltarSzam = p.leltarSzam || {}; lFajta = p.lFajta || lFajta; lSz = p.lSz || ""; lEl = p.lEl || ""; lDatum = p.lDatum || "";
+  kosar = p.kosar || {}; eFajta = p.eFajta || eFajta; szamDb = p.szamDb || {}; elottPipa = p.elottPipa || {};
+})();
+["input","change","click"].forEach(ev=> document.addEventListener(ev, ()=> setTimeout(piszkMent, 0), true));
+addEventListener("pagehide", piszkMent);
 try{ render(); }catch(e){ view = null; showHome = true; render(); }
 if(hely){ const y = +(sessionStorage.getItem("aa_gorgetes") || 0); if(y) setTimeout(()=> window.scrollTo(0, y), 0); }
 updateSorJelzo();
