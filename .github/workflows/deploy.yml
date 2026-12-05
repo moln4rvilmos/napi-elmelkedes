@@ -25,6 +25,7 @@ jobs:
             -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes" \
             --include='index.html' \
             --include='adatkezeles.html' \
+            --include='alap.css' \
             --include='stilus.css' \
             --include='napok.js' \
             --include='nevnapok.js' \

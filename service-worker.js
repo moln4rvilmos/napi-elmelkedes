@@ -1,9 +1,10 @@
 // Cache-elési verzió megadása
-const CACHE_NAME = 'vilix-cache-v15';
+const CACHE_NAME = 'vilix-cache-v16';
 const urlsToCache = [
   '/',
   '/index.html',
   '/manifest.json',
+  '/alap.css',
   '/stilus.css',
   '/napok.js',
   '/nevnapok.js',
