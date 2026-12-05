@@ -1487,18 +1487,18 @@ function renderEgyeb(tipus){
 
 /* --- pénz megszámolása --- */
 const CIMLETEK = [20000, 10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5];
-let szamDb = {};
+let szamDb = {}, sDatum = "", sEl = "", sMegj = "";
 function renderSzamolas(){
   const ossz = CIMLETEK.reduce((s,c)=> s + c*(szamDb[c]||0), 0);
   const naplo = db ? db.egyenleg : null;
   const elt = naplo==null ? null : ossz - naplo;
   nezetKeret("Pénz megszámolása", "Pénztár", `
     <p class="note">Írd be címletenként a darabszámot. A program összeadja, és összeveti a naplóval. Eltérésnél egy „Pénztárellenőrzés” tétel kerül a naplóba – így a napló mindig a valós kasszát mutatja.</p>
-    <label class="field"><span>Dátum</span><input id="s_datum" type="date" value="${ma()}"></label>
+    <label class="field"><span>Dátum</span><input id="s_datum" type="date" value="${sDatum||ma()}"></label>
     <div class="cimletek">${CIMLETEK.map(c=>`<label class="cimlet"><span>${c.toLocaleString("hu-HU")} Ft</span><input class="cnt" data-c="${c}" type="number" inputmode="numeric" min="0" step="1" value="${szamDb[c]??""}"><em>${szamDb[c]?ft(c*szamDb[c]):""}</em></label>`).join("")}</div>
     <div class="osszesito" id="s_ossz">${szamOsszesito(ossz, naplo, elt)}</div>
-    <label class="field"><span>Ellenőrizte (második számoló)</span><select id="s_el">${nevOpciok("","– válassz –")}</select></label>
-    <label class="field"><span>Megjegyzés</span><input id="s_megj"></label>
+    <label class="field"><span>Ellenőrizte (második számoló)</span><select id="s_el">${nevOpciok(sEl,"– válassz –")}</select></label>
+    <label class="field"><span>Megjegyzés</span><input id="s_megj" value="${esc(sMegj)}"></label>
     <div id="s_msg" class="msg"></div>`,
     `<div class="choices"><button class="btn yes" id="s_ok">Számolás rögzítése</button></div>`);
   document.querySelectorAll(".cimlet input").forEach(i=> i.oninput = ()=>{
@@ -1507,6 +1507,7 @@ function renderSzamolas(){
     const o = CIMLETEK.reduce((s,x)=> s + x*(szamDb[x]||0), 0);
     $("s_ossz").innerHTML = szamOsszesito(o, naplo, naplo==null?null:o-naplo);
   });
+  $("s_datum").onchange = e=> sDatum = e.target.value; $("s_el").onchange = e=> sEl = e.target.value; $("s_megj").oninput = e=> sMegj = e.target.value;
   $("s_ok").onclick = ()=>{
     const o = CIMLETEK.reduce((s,x)=> s + x*(szamDb[x]||0), 0), el = $("s_el").value, datum = $("s_datum").value || ma();
     if(!Object.keys(szamDb).length) return uzen("s_msg","Írd be legalább egy címlet darabszámát.",false);
@@ -1518,7 +1519,7 @@ function renderSzamolas(){
       sorba("penzszamolas", { szamolas:{ datum, cimletek, ellenorizte:el, megjegyzes:$("s_megj").value.trim() } }, `Pénzszámolás: ${ft(o)}`);
       if(db){ if(e) helyiNaplo({ datum, tipus:e>0?"Bevétel":"Kiadás", kategoria:"Pénztárellenőrzés", tetel:"Pénzszámolás – eltérés", bevetel:e>0?e:0, kiadas:e<0?-e:0 });
         db.szamolas = { datum, cimletek, szamolt:o, naplo, elteres:e, szamolta:kapcs.en }; saveDb(); }
-      szamDb = {}; jelez("✓ Számolás rögzítve"); megy("egyenleg", "m:penztar");
+      szamDb = {}; sDatum = sEl = sMegj = ""; jelez("✓ Számolás rögzítve"); megy("egyenleg", "m:penztar");
     }));
   };
 }
@@ -2268,11 +2269,11 @@ if(hely){
 }
 /* Félbehagyott beírások (leltár, eladás kosara, pénzszámolás, gyűlés előtti teendők) megőrzése:
    frissítést és az app bezárását is túlélik; sikeres rögzítéskor maguktól kiürülnek. */
-function piszkMent(){ try{ localStorage.setItem("aa_piszkozat", JSON.stringify({ leltarSzam, lFajta, lSz, lEl, lDatum, kosar, eFajta, szamDb, elottPipa, ido: Date.now() })); }catch(e){} }
+function piszkMent(){ try{ localStorage.setItem("aa_piszkozat", JSON.stringify({ leltarSzam, lFajta, lSz, lEl, lDatum, kosar, eFajta, szamDb, sDatum, sEl, sMegj, elottPipa, ido: Date.now() })); }catch(e){} }
 (function(){ let p = null; try{ p = JSON.parse(localStorage.getItem("aa_piszkozat") || "null"); }catch(e){}
   if(!p || Date.now() - (p.ido||0) > 14*864e5) return;   // két hétnél régebbi piszkozatot elengedünk
   leltarSzam = p.leltarSzam || {}; lFajta = p.lFajta || lFajta; lSz = p.lSz || ""; lEl = p.lEl || ""; lDatum = p.lDatum || "";
-  kosar = p.kosar || {}; eFajta = p.eFajta || eFajta; szamDb = p.szamDb || {}; elottPipa = p.elottPipa || {};
+  kosar = p.kosar || {}; eFajta = p.eFajta || eFajta; szamDb = p.szamDb || {}; sDatum = p.sDatum || ""; sEl = p.sEl || ""; sMegj = p.sMegj || ""; elottPipa = p.elottPipa || {};
 })();
 ["input","change","click"].forEach(ev=> document.addEventListener(ev, ()=> setTimeout(piszkMent, 0), true));
 addEventListener("pagehide", piszkMent);
