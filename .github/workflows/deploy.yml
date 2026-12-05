@@ -60,3 +60,12 @@ jobs:
             --include='kepek/*.png' \
             --exclude='*' \
             ./gyules/ vh-84024@ssh.nethely.hu:/var/www/customers/vh-84024/web/home/dunaa/
+          # a közös alap.css és a DM Sans betűfájlok (a fenti --delete ezeket nem bántja, mert kizárt nevek)
+          rsync -az --itemize-changes \
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes" \
+            --include='alap.css' \
+            --include='fonts/' \
+            --include='fonts/*.woff2' \
+            --include='fonts/*.txt' \
+            --exclude='*' \
+            ./ vh-84024@ssh.nethely.hu:/var/www/customers/vh-84024/web/home/dunaa/

@@ -5,64 +5,87 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f4e79">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Gyűlésvezetés">
+<meta name="apple-mobile-web-app-title" content="DunAA">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Gyűlésvezetés segédlet</title>
+<title>DunAA</title>
+<link rel="stylesheet" href="/alap.css?v=1">
 <style>
+/* A közös alap (DM Sans betű, közös változónevek) az alap.css-ben van – ugyanaz, mint a vilix.hu, kem-rekusok.hu és aa.vilix.hu alapja.
+   Ez az app saját színei: a közös nevek mellett a --blue/--green/--amber csak itt használatos. */
 :root{
-  --bg:#f3f7f6; --card:#ffffff; --ink:#16232e; --muted:#5b6b78; --line:#d6e0e4;
+  --bg-page:#f3f7f6; --bg-card:#ffffff; --text-primary:#16232e; --text-secondary:#5b6b78; --border:#d6e0e4;
+  --fejlec-bg:#1f4e79; --fejlec-szoveg:#fff; --kiemeles:#2c6aa3;
   --blue:#1f4e79; --blue2:#2c6aa3; --green:#2e7d5b; --green2:#3a9a70; --amber:#a86b12;
   --fs:20px;
 }
-body.ending{ --bg:#fbe3ec; --card:#fff3f7; --line:#f0c4d4; }
 body.dark{
-  --bg:#0f1519; --card:#182229; --ink:#e6edf1; --muted:#97a7b3; --line:#2a3842;
+  --bg-page:#0f1519; --bg-card:#182229; --text-primary:#e6edf1; --text-secondary:#97a7b3; --border:#2a3842;
+  --fejlec-bg:#0b1a26; --kiemeles:#7db3e3;
   --blue:#5b9bd5; --blue2:#7db3e3; --green:#4fbf8b; --green2:#6fd3a3; --amber:#e0a84a;
 }
 body.dark{ color-scheme:dark; }
-body.dark.ending{ --bg:#4a0f1f; --card:#5c1628; --line:#7a2a3e; }
 body{transition:background-color 1.5s}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+body{background:var(--bg-page);color:var(--text-primary);font-family:var(--betu);
   font-size:var(--fs);line-height:1.45;-webkit-tap-highlight-color:transparent;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .app{max-width:760px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
-header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);
-  background:var(--card);position:sticky;top:0;z-index:5}
-header .title{flex:1;font-weight:600;font-size:15px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.clock{font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);text-align:right;line-height:1.15}
-.clock b{display:block;font-size:21px;color:var(--ink)}
-.clock small{font-size:12px}
-.clock .over{color:#c0392b}
-.icon-btn{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;
+/* Fejléc: sötét sáv, mint a többi oldalon – logó + DunAA, jobbra a kerek ikonok */
+header{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--fejlec-bg);color:var(--fejlec-szoveg);
+  position:sticky;top:0;z-index:5;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+header .marka{display:flex;align-items:center;gap:8px;flex:1;min-width:0;background:none;border:0;padding:0;color:inherit;cursor:pointer;font:inherit}
+header .marka img{width:36px;height:36px;display:block}
+header .marka b{font-size:19px;letter-spacing:.02em;white-space:nowrap}
+#hdrTitle{display:none}
+header .icon-btn{border:0;background:rgba(255,255,255,.14);color:var(--fejlec-szoveg);border-radius:50%;
+  min-width:36px;width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;text-decoration:none}
+header .icon-btn:hover{background:rgba(255,255,255,.26)}
+header .pill{background:var(--amber);color:#fff;border:0}
+/* Stoppersáv: csak gyűlésvezetés és lelkiismereti gyűlés közben, a fejléc alatt rögzítve */
+.stopper{display:none;align-items:center;gap:10px;padding:6px 14px;background:var(--bg-card);border-bottom:1px solid var(--border);
+  position:sticky;top:52px;z-index:4;font-variant-numeric:tabular-nums;transition:background-color .6s,color .6s}
+.stopper.on{display:flex}
+.stopper .sz{display:flex;flex-direction:column;line-height:1.1}
+.stopper .sz small{font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em}
+.stopper .sz b{font-size:20px}
+.stopper .sz.hatra{flex:1}
+.stopper button{border:1px solid var(--border);background:transparent;color:inherit;border-radius:50%;width:38px;height:38px;
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.stopper.all .sz b{opacity:.5}
+.stopper.figy{background:#f5c46b;color:#3a2600;border-color:#d9a441}
+.stopper.figy .sz small{color:#5a4100}
+.stopper.lejart{background:#c0392b;color:#fff;border-color:#a02f23}
+.stopper.lejart .sz small{color:#ffe1dc}
+.stopper.figy button,.stopper.lejart button{border-color:currentColor}
+.icon-btn{border:1px solid var(--border);background:transparent;color:var(--text-primary);border-radius:10px;
   min-width:40px;height:40px;font-size:16px;font-weight:600;cursor:pointer}
-.progress{height:4px;background:var(--line)}
+.progress{height:4px;background:var(--border)}
 .progress div{height:100%;background:linear-gradient(90deg,var(--blue),var(--green));width:0;transition:width .3s}
 main{flex:1;padding:18px 16px 12px;display:flex;flex-direction:column}
 .section{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--green);font-weight:700;margin-bottom:6px}
 h1{font-size:1.15em;margin:0 0 14px;color:var(--blue)}
-.say{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:14px;
+.say{background:var(--bg-card);border:1px solid var(--border);border-left:5px solid var(--blue);border-radius:14px;
   padding:16px 18px;margin-bottom:14px}
 .say p{margin:0 0 .6em}
 .say p:last-child{margin-bottom:0}
 .say .q{font-weight:600}
-.note{color:var(--muted);font-size:.8em;margin:0 0 14px;padding-left:4px}
+.note{color:var(--text-secondary);font-size:.8em;margin:0 0 14px;padding-left:4px}
 .note b{color:var(--amber)}
-details.reading{background:var(--card);border:1px dashed var(--green);border-radius:14px;margin-bottom:14px}
+details.reading{background:var(--bg-card);border:1px dashed var(--green);border-radius:14px;margin-bottom:14px}
 details.reading summary{padding:12px 16px;cursor:pointer;color:var(--green);font-weight:600;font-size:.85em}
 details.reading .body{padding:0 18px 16px;white-space:pre-line}
-details.reading .ph{color:var(--muted);font-style:italic;font-size:.85em}
+details.reading .ph{color:var(--text-secondary);font-style:italic;font-size:.85em}
 .field{display:block;margin-bottom:14px}
-.field span{display:block;font-size:.75em;color:var(--muted);margin-bottom:4px}
+.field span{display:block;font-size:.75em;color:var(--text-secondary);margin-bottom:4px}
 .field input,.field select{width:100%;font:inherit;font-size:.9em;padding:10px 12px;border-radius:10px;
-  border:1px solid var(--line);background:var(--card);color:var(--ink)}
+  border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary)}
 .spacer{flex:1}
-footer{position:sticky;bottom:0;background:var(--bg);padding:10px 16px calc(12px + env(safe-area-inset-bottom));
-  border-top:1px solid var(--line)}
+footer{position:sticky;bottom:0;background:var(--bg-page);padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--border)}
 .choices{display:flex;gap:10px;margin-bottom:10px}
 .btn{flex:1;font:inherit;font-weight:700;font-size:1em;padding:16px 10px;border-radius:14px;border:0;cursor:pointer;
   color:#fff;background:var(--blue2);min-height:60px}
@@ -71,85 +94,85 @@ footer{position:sticky;bottom:0;background:var(--bg);padding:10px 16px calc(12px
 .btn.next{background:var(--blue)}
 .btn:active{transform:scale(.98);filter:brightness(1.1)}
 .back{width:100%;font:inherit;font-size:.85em;font-weight:600;padding:12px 10px;border-radius:14px;cursor:pointer;
-  border:1px solid var(--line);background:var(--card);color:var(--blue);
-  border-color:color-mix(in srgb, var(--blue) 28%, var(--line));background:color-mix(in srgb, var(--blue) 7%, var(--card))}
+  border:1px solid var(--border);background:var(--bg-card);color:var(--blue);
+  border-color:color-mix(in srgb, var(--blue) 28%, var(--border));background:color-mix(in srgb, var(--blue) 7%, var(--bg-card))}
 .back:active{filter:brightness(.96)}
 .back[disabled]{opacity:.35}
 .row{display:flex;gap:10px}
 .row .back{flex:1}
-.muted{color:var(--muted);font-size:.8em}
+.muted{color:var(--text-secondary);font-size:.8em}
 .done{text-align:center;padding-top:30px}
 .done .big{font-size:2.4em}
-.wl{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
+.wl{font-size:12px;color:var(--text-secondary);text-align:center;margin-top:6px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
 .modal.on{display:flex}
-.modal .box{background:var(--card);border-radius:16px;padding:20px;max-width:420px;width:100%}
+.modal .box{background:var(--bg-card);border-radius:16px;padding:20px;max-width:420px;width:100%}
 .modal .box p{margin-top:0}
 .modal .box{max-height:90vh;overflow:auto}
 .menu{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 14px}
-.menu button{font:inherit;font-size:.85em;font-weight:600;padding:14px 8px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.menu button{font:inherit;font-size:.85em;font-weight:600;padding:14px 8px;border-radius:14px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary);cursor:pointer}
 .menu button .i{display:block;margin-bottom:4px;color:var(--green)}
 .ic{vertical-align:middle;flex:none}
 summary .ic{margin-top:-3px}
 .pill .ic{margin-top:-2px}
 .pill{font-size:13px;font-weight:700;background:var(--amber);color:#fff;border-radius:999px;padding:3px 8px;cursor:pointer;border:0}
 .seg{display:flex;gap:6px;margin:4px 0 14px}
-.seg button{flex:1;font:inherit;font-size:.8em;font-weight:600;padding:10px 4px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.seg button{flex:1;font:inherit;font-size:.8em;font-weight:600;padding:10px 4px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary);cursor:pointer}
 .seg button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
-.item{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:.85em;cursor:pointer}
+.item{display:flex;align-items:center;gap:10px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:.85em;cursor:pointer}
 .item .grow{flex:1;min-width:0}
 .item .db{font-size:1.3em;font-weight:700;color:var(--green);min-width:2.2em;text-align:right}
 .item .db.zero{color:#c0392b}
-.item input.cnt{width:4.5em;font:inherit;font-size:1.1em;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:center}
-.search{width:100%;font:inherit;font-size:.85em;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:10px}
-.mini{font:inherit;font-size:.75em;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+.item input.cnt{width:4.5em;font:inherit;font-size:1.1em;padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--bg-page);color:var(--text-primary);text-align:center}
+.search{width:100%;font:inherit;font-size:.85em;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary);margin-bottom:10px}
+.mini{font:inherit;font-size:.75em;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text-primary)}
 .big-num{font-size:2em;font-weight:800;color:var(--green);margin:4px 0 2px}
-.big-num span{display:block;font-size:.35em;font-weight:500;color:var(--muted)}
+.big-num span{display:block;font-size:.35em;font-weight:500;color:var(--text-secondary)}
 h2.sub{font-size:.85em;text-transform:uppercase;letter-spacing:.06em;color:var(--green);margin:18px 0 8px}
 .msg{font-size:.85em;margin:8px 0;min-height:1em}
 a{color:var(--blue2)}
-.field textarea{width:100%;font:inherit;font-size:.9em;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:45vh;resize:vertical}
-.pont{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:.85em}
+.field textarea{width:100%;font:inherit;font-size:.9em;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary);min-height:45vh;resize:vertical}
+.pont{display:flex;align-items:center;gap:8px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:.85em}
 .pont .grow{flex:1}
 .field textarea.kicsi{min-height:5.5em}
-.pont.fix{color:var(--muted)}
-.osszegzo{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:.8em}
-.lepesek{font-size:12px;color:var(--muted);margin-bottom:4px}
+.pont.fix{color:var(--text-secondary)}
+.osszegzo{white-space:pre-wrap;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:14px;font-size:.8em}
+.lepesek{font-size:12px;color:var(--text-secondary);margin-bottom:4px}
 .msg.ok{color:var(--green)} .msg.err,.errtxt{color:#c0392b}
 .belepfej{display:flex;align-items:center;gap:14px;margin:6px 0 18px}
 .belepfej .logo{width:64px;height:64px;border-radius:16px}
 .kivagyok{margin:-4px 0 12px;display:flex;align-items:center;gap:6px}
 .home{display:grid;grid-template-columns:1fr;gap:10px;margin:8px 0}
-.home button{font:inherit;font-weight:700;font-size:.95em;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:64px;
+.home button{font:inherit;font-weight:700;font-size:.95em;padding:14px 16px;border-radius:16px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary);cursor:pointer;min-height:64px;
   display:flex;align-items:center;gap:14px;text-align:left}
 .home button .i{display:flex;color:var(--green)}
 .tiles{display:grid;grid-template-columns:1fr;gap:10px;margin:6px 0 14px}
-.tiles button{font:inherit;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:64px}
+.tiles button{font:inherit;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary);cursor:pointer;min-height:64px}
 .tiles button b{display:block;font-size:.9em;color:var(--blue)}
-.tiles button span{display:block;font-size:.68em;color:var(--muted);margin-top:3px}
+.tiles button span{display:block;font-size:.68em;color:var(--text-secondary);margin-top:3px}
 .banner{width:100%;font:inherit;font-size:.85em;text-align:left;padding:12px 14px;margin-bottom:12px;border-radius:12px;border:0;background:var(--amber);color:#fff;cursor:pointer}
 .boritok{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
-.borito{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+.borito{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:8px;text-align:center}
 .borito img{width:100%;aspect-ratio:3/4;object-fit:contain;border-radius:4px}
-.borito .nokep{width:100%;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;padding:8px;font-size:.7em;color:var(--muted);border:1px dashed var(--line);border-radius:4px}
+.borito .nokep{width:100%;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;padding:8px;font-size:.7em;color:var(--text-secondary);border:1px dashed var(--border);border-radius:4px}
 .borito .cim{font-size:.72em;margin-top:6px;line-height:1.25}
 .borito .ar{font-size:.8em;font-weight:700;color:var(--green);margin-top:4px}
 .mini-kep{width:34px;height:46px;object-fit:contain;border-radius:3px}
 .osszesito{font-size:.95em;text-align:center;margin:4px 0 10px}
 .cimletek{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.cimlet{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.cimlet{display:flex;flex-direction:column;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:8px 10px}
 .cimlet span{font-size:.75em;font-weight:700}
-.cimlet input.cnt{width:100%;font:inherit;font-size:1.1em;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:center;margin:4px 0}
-.cimlet em{font-size:.7em;color:var(--muted);font-style:normal;min-height:1em}
+.cimlet input.cnt{width:100%;font:inherit;font-size:1.1em;padding:6px;border-radius:8px;border:1px solid var(--border);background:var(--bg-page);color:var(--text-primary);text-align:center;margin:4px 0}
+.cimlet em{font-size:.7em;color:var(--text-secondary);font-style:normal;min-height:1em}
 .okszin{color:var(--green)} .hibaszin{color:#c0392b}
 .tabla{width:100%;border-collapse:collapse;font-size:.85em;margin-bottom:12px}
-.tabla td{padding:6px 4px;border-bottom:1px solid var(--line)} .tabla td:last-child{text-align:right}
+.tabla td{padding:6px 4px;border-bottom:1px solid var(--border)} .tabla td:last-child{text-align:right}
 .tabla tr.ossz td{font-weight:700;border-bottom:0}
-.pipa{cursor:pointer} .pipa input{width:22px;height:22px} .pipa.kesz .grow{text-decoration:line-through;color:var(--muted)}
+.pipa{cursor:pointer} .pipa input{width:22px;height:22px} .pipa.kesz .grow{text-decoration:line-through;color:var(--text-secondary)}
 .item.naplo .osszeg{text-align:right;white-space:nowrap}
 .item.var{border-style:dashed}
 .btn[disabled]{opacity:.4}
-.elonezet{margin:10px 0;max-height:50vh;overflow:auto;background:#fff;color:#000;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:11px}
+.elonezet{margin:10px 0;max-height:50vh;overflow:auto;background:#fff;color:#000;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:11px}
 .elonezet table{font-size:11px !important}
 #nyomtat{display:none}
 @media print{
@@ -170,20 +193,20 @@ a{color:var(--blue2)}
   #nyomtat .ny-szerver td,#nyomtat .ny-szerver th{border:0;padding:0;background:none;width:auto}
   #nyomtat .ny-lab{margin-top:18pt;font-size:9pt;font-style:italic;text-align:center}
 }
-.kodsor{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
-.kodsor select{font:inherit;font-size:.85em;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.kodsor{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.kodsor select{font:inherit;font-size:.85em;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--bg-page);color:var(--text-primary)}
 .chipek{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
-.chip{font:inherit;font-size:.72em;padding:6px 9px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chip{font:inherit;font-size:.72em;padding:6px 9px;border-radius:999px;border:1px solid var(--border);background:var(--bg-page);color:var(--text-primary);cursor:pointer}
 .chip b{color:var(--blue)} .chip.on{background:var(--blue);border-color:var(--blue);color:#fff} .chip.on b{color:#fff}
 .mondat{font-size:.8em;color:var(--green);font-weight:600;margin:6px 0 0}
 .idosor{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.idosor select,.idosor input{font:inherit;font-size:.85em;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.idosor select,.idosor input{font:inherit;font-size:.85em;padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--bg-page);color:var(--text-primary)}
 .idosor select{flex:1;min-width:7em}
 .adgomb{gap:8px;margin-bottom:8px} .adgomb .back{margin:0;padding:10px 6px}
 .adgomb .kuldgomb{font-weight:700;border-color:var(--green);color:var(--green)}
 .tiles button.ajanlott{border:2px solid var(--green)}
 .tiles button,.home button{position:relative}
-.tiles button.szerk,.home button.szerk{border-color:color-mix(in srgb, var(--green) 45%, var(--line));background:color-mix(in srgb, var(--green) 9%, var(--card))}
+.tiles button.szerk,.home button.szerk{border-color:color-mix(in srgb, var(--green) 45%, var(--border));background:color-mix(in srgb, var(--green) 9%, var(--bg-card))}
 .szerk-jel{position:absolute;top:10px;right:12px;color:var(--green);font-style:normal;display:flex}
 .home .szerk-jel{position:static;margin-left:auto} .home button .grow{flex:1}
 .mini.ikon{display:inline-flex;align-items:center;justify-content:center;padding:7px;min-width:36px;min-height:36px;color:var(--blue)}
@@ -191,30 +214,36 @@ a{color:var(--blue2)}
 .choices .back.vissza{flex:0 0 64px;font-size:1.2em;font-weight:700}
 .btn .ic{vertical-align:-3px;margin-right:4px}
 .back .ic{vertical-align:-3px}
-.szegm{display:flex;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:6px}
-.szegm button{flex:1;font:inherit;font-weight:700;padding:12px;border:0;background:var(--card);color:var(--ink);cursor:pointer}
+.szegm{display:flex;gap:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:6px}
+.szegm button{flex:1;font:inherit;font-weight:700;padding:12px;border:0;background:var(--bg-card);color:var(--text-primary);cursor:pointer}
 .szegm button.on{background:var(--blue);color:#fff}
-.lgy-tarsak .tsor{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
-.lgy-tarsak select{font:inherit;font-size:.85em;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);max-width:60%}
+.lgy-tarsak .tsor{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)}
+.lgy-tarsak select{font:inherit;font-size:.85em;padding:6px;border-radius:8px;border:1px solid var(--border);background:var(--bg-page);color:var(--text-primary);max-width:60%}
 .pont.kapcsolo{cursor:pointer} .pont.kapcsolo input{width:22px;height:22px}
 .eltero{border:2px solid #c0392b;border-radius:12px;padding:10px 12px;margin:0 0 14px;font-size:.85em}
-.eltero ul{margin:6px 0 0;padding-left:18px} .eltero s{color:var(--muted)}
+.eltero ul{margin:6px 0 0;padding-left:18px} .eltero s{color:var(--text-secondary)}
 .kodsor .row{gap:6px} .kodsor .row select{min-width:0}
 .kodsor.csukott{display:flex;align-items:center;gap:8px;padding:8px 10px}
 .kodsor.csukott .mondat{margin:0;flex:1;cursor:pointer}
 .kodsor .mini{display:flex;align-items:center;justify-content:center;min-width:36px;min-height:34px}
-.lgy-pont{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 12px 10px;margin-bottom:12px}
+.lgy-pont{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:12px 12px 10px;margin-bottom:12px}
 .lgy-pont .field{margin-bottom:8px}
 .szavaz{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .szavaz .sz{display:flex;align-items:center;gap:4px;border-radius:10px;padding:4px 8px;font-size:.9em}
-.szavaz .sz input{width:3.2em;font:inherit;padding:4px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:center}
+.szavaz .sz input{width:3.2em;font:inherit;padding:4px;border-radius:8px;border:1px solid var(--border);background:var(--bg-page);color:var(--text-primary);text-align:center}
 .szavaz .igen{background:rgba(46,125,91,.14);color:#2e9a63}
 .szavaz .nem{background:rgba(192,57,43,.13);color:#d0453a}
 .szavaz .tart{background:rgba(224,168,74,.18);color:#c98a1a}
-.szavaz .tart b{min-width:1.6em;text-align:center;color:var(--ink)}
+.szavaz .tart b{min-width:1.6em;text-align:center;color:var(--text-primary)}
 .sz-ered{font-size:.75em;font-weight:700}
 .seg.fajtak button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px}
 .seg.fajtak button small{font-size:.78em;font-weight:600;line-height:1.1}
+/* belépés nélküli üzenet, középen */
+.uzenet{margin:auto;max-width:420px;text-align:center;padding:24px 8px}
+.uzenet .logo{width:96px;height:96px;display:block;margin:0 auto 14px}
+.uzenet p{margin:0 0 .7em}
+.uzenet .ic{vertical-align:-3px}
+.uzenet a{color:var(--kiemeles);font-weight:700;text-decoration:none}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(20px);background:var(--green);color:#fff;padding:12px 18px;border-radius:12px;font-size:.85em;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;z-index:40;max-width:90%;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%)}
 </style>
@@ -222,14 +251,21 @@ a{color:var(--blue2)}
 <body>
 <div class="app">
   <header>
-    <button class="icon-btn" id="homeBtn" title="Kezdőlap"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></button>
-    <div class="title" id="hdrTitle">Gyűlésvezetés</div>
+    <button class="marka" id="homeBtn" title="Kezdőlap"><img src="icon-192.png" alt=""><b>DunAA</b></button>
+    <div id="hdrTitle"></div>
     <button class="pill" id="sorJelzo" style="display:none" title=""></button>
-    <div class="clock" id="clock"></div>
     <button class="icon-btn" id="fsMinus" title="Kisebb betű">A−</button>
     <button class="icon-btn" id="fsPlus" title="Nagyobb betű">A+</button>
-    <button class="icon-btn" id="darkBtn" title="Sötét mód"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+    <button class="icon-btn" id="darkBtn" title="Téma"></button>
+    <a class="icon-btn" id="fbBtn" href="https://www.facebook.com/groups/dunaa" target="_blank" rel="noopener" title="A DunAA Facebook-csoportja" aria-label="Facebook"><svg width="16" height="16" viewBox="0 0 320 512" fill="currentColor" aria-hidden="true"><path d="M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z"/></svg></a>
+    <button class="icon-btn" id="lakatBtn" title="Belépés" aria-label="Belépés"></button>
   </header>
+  <div class="stopper" id="stopper">
+    <div class="sz"><small id="st_ecim">Eltelt</small><b id="st_el">0:00</b></div>
+    <div class="sz hatra"><small id="st_hcim">Hátra</small><b id="st_h">–</b></div>
+    <button id="st_ind" title="Indítás / szünet" aria-label="Indítás / szünet"></button>
+    <button id="st_null" title="Nullázás" aria-label="Nullázás"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+  </div>
   <div class="progress"><div id="bar"></div></div>
   <main id="main"></main>
   <footer id="foot"></footer>
@@ -561,26 +597,51 @@ function applyLook(){
   document.documentElement.style.setProperty("--fs", settings.fs+"px");
   const sotet = settings.szin==="sotet" || (settings.szin==="auto" && rendszerSotet && rendszerSotet.matches);
   document.body.classList.toggle("dark", sotet);
+  document.documentElement.setAttribute("data-theme", sotet ? "dark" : "light");
   const b = $("darkBtn");
   if(b){ b.innerHTML = `<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TEMA_IKON[settings.szin]}</svg>`; b.title = TEMA_NEV[settings.szin]; }
-  const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = sotet ? "#182229" : "#1f4e79";
+  const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = sotet ? "#0b1a26" : "#1f4e79";
+  lakatFrissit();
 }
 if(rendszerSotet){ try{ rendszerSotet.addEventListener("change", applyLook); }catch(e){ rendszerSotet.addListener && rendszerSotet.addListener(applyLook); } }
 
-/* ---------- óra ---------- */
+/* ---------- stopper (a fejléc alatti sáv) ----------
+   A gyűlés a „Gyűlés indítása” gombra indul (state.start), az LGY az indításakor (lgy.start).
+   Szünetnél pausedAt őrzi a megállás idejét; folytatáskor a kezdést annyival toljuk el.
+   Nullázás: a kezdés most, és rögtön szünetel (0:00-n áll, az Indít gombra indul). */
 function fmt(ms){ const m = Math.floor(Math.abs(ms)/60000); const h = Math.floor(m/60); return (h? h+":"+String(m%60).padStart(2,"0") : m)+" p"; }
-function tick(){
-  const c = $("clock");
+function oraPerc(ms){ const t = Math.floor(Math.abs(ms)/1000), h = Math.floor(t/3600), m = Math.floor(t/60)%60, sec = t%60;
+  return (h? h+":"+String(m).padStart(2,"0") : m)+":"+String(sec).padStart(2,"0"); }
+function stopperCel(){
   const lgyOra = view==="lgy" && typeof lgy!=="undefined" && lgy && lgyBent && lgy.start && lgy.lepes < LGY_LEPESEK.length-1;
-  const active = lgyOra || (state && state.start && state.current!=="_vege" && !showHome && !view);
-  if(!active){ c.innerHTML = ""; document.body.classList.remove("ending"); return; }
-  const kezd = lgyOra ? lgy.start : state.start, perc = lgyOra ? (settings.lgyHossz||45) : settings.hossz;
-  const el = Date.now() - kezd, left = perc*60000 - el;
-  c.innerHTML = (left>=0 ? "<b>még "+fmt(left)+"</b>" : "<b class='over'>+"+fmt(left)+"</b>") + "<small>"+fmt(el)+" telt el</small>";
-  /* az utolsó perctől (és túllépéskor) színes háttér */
-  document.body.classList.toggle("ending", !!active && left <= 60000);
+  if(lgyOra) return { o: lgy, perc: settings.lgyHossz||45, ment: lgyMent };
+  if(state && state.start && state.current!=="_vege" && !showHome && !view) return { o: state, perc: settings.hossz, ment: saveSession };
+  return null;
 }
-setInterval(tick, 5000);
+function eltelt(o){ return ((o.pausedAt || Date.now()) - o.start); }
+const IND_IKON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>';
+const SZUN_IKON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+function tick(){
+  const sv = $("stopper"), c = stopperCel();
+  sv.classList.toggle("on", !!c);
+  if(!c){ sv.classList.remove("figy","lejart","all"); return; }
+  const el = eltelt(c.o), left = c.perc*60000 - el;
+  $("st_el").textContent = oraPerc(el);
+  $("st_ecim").textContent = c.o.pausedAt ? "Szünetel" : "Eltelt";
+  $("st_hcim").textContent = left >= 0 ? "Hátra ("+c.perc+" perc)" : "Túllépés";
+  $("st_h").textContent = (left < 0 ? "+" : "") + oraPerc(left);
+  $("st_ind").innerHTML = c.o.pausedAt ? IND_IKON : SZUN_IKON;
+  $("st_ind").title = c.o.pausedAt ? "Indítás" : "Szünet";
+  sv.classList.toggle("all", !!c.o.pausedAt);
+  sv.classList.toggle("lejart", left < 0);
+  sv.classList.toggle("figy", left >= 0 && left <= 5*60000);   // az utolsó 5 percben borostyán
+}
+$("st_ind").onclick = ()=>{ const c = stopperCel(); if(!c) return;
+  if(c.o.pausedAt){ c.o.start += Date.now() - c.o.pausedAt; c.o.pausedAt = null; } else c.o.pausedAt = Date.now();
+  c.ment(); tick(); };
+$("st_null").onclick = ()=>{ const c = stopperCel(); if(!c) return;
+  ask("Nullázod a stoppert? 0:00-ról indul újra, amikor megnyomod az Indít gombot.", ()=>{ c.o.start = Date.now(); c.o.pausedAt = Date.now(); c.ment(); tick(); }); };
+setInterval(tick, 1000);
 
 /* ---------- képernyő ébren tartása ---------- */
 async function keepAwake(){
@@ -692,7 +753,7 @@ async function arlFrissit(){
   if(view==="konyvek" || view==="pamfletek") render();
   return arl;
 }
-function kilep(){ kapcs.kod = ""; kapcs.pin = ""; kapcs.en = ""; kapcs.jog = ""; kapcs.jogok = []; saveKapcs(); db = null; store.del("aa_db"); view = null; showHome = true; render(); }
+function kilep(){ kapcs.kod = ""; kapcs.pin = ""; kapcs.en = ""; kapcs.jog = ""; kapcs.jogok = []; saveKapcs(); db = null; store.del("aa_db"); view = null; showHome = true; belepNyitva = false; lakatFrissit(); render(); }
 
 /* --- nevek a listákhoz: a Társaim lapról, plusz a helyszínen felvettek --- */
 let ujNevek = store.get("aa_uj_nevek", []);
@@ -897,7 +958,7 @@ function renderHome(){
   $("bar").style.width = "0";
   const fut = folyoGyules();
   const banner = fut ? `<button class="banner" id="h_foly">Folyamatban lévő gyűlés – <b>folytatás</b> →</button>` : "";
-  if(!kapcs.kod){ renderKezdoBelepes(banner); if(fut) $("h_foly").onclick = folytat; return; }
+  if(!kapcs.kod){ if(belepNyitva) renderKezdoBelepes(); else renderUzenet(); return; }
   const l = teruletek();
   $("main").innerHTML = `
     <div class="section">Anonim Alkoholisták · ${esc(settings.csoport)}</div>
@@ -905,27 +966,44 @@ function renderHome(){
     <p class="muted kivagyok">${ikon("zar",14)} ${esc(kiVagyok())}</p>
     ${banner}
     <div class="home">${l.map((t,i)=>`<button data-go="${t.v}"${szerkGomb(t.v)?' class="szerk"':""}><span class="i">${ikon(t.k)}</span><span class="grow">${t.cim}</span>${szerkGomb(t.v)?`<i class="szerk-jel" title="Itt szerkeszthetsz">${ikon("fogas",16)}</i>`:""}</button>`).join("")}</div>`;
-  $("foot").innerHTML = `<button class="back" id="h_hozz">${ikon("zar",16)} Hozzáférés · kilépés${sor.length?` · ${sor.length} vár`:""}</button>`;
+  $("foot").innerHTML = "";
   menuKotes();
-  $("h_hozz").onclick = ()=> megy("hozzaferes");
   if(fut) $("h_foly").onclick = folytat;
   tick();
 }
 function folytat(){ showHome = false; view = null; keepAwake(); render(); }
 
+/* belépés nélkül: csak egy üzenet középen */
+let belepNyitva = false;
+function renderUzenet(){
+  $("main").innerHTML = `<div class="uzenet">
+    <img src="icon-192.png" alt="" class="logo">
+    <div class="section">Anonim Alkoholisták · ${esc(settings.csoport)}</div>
+    <p>A jobb felső sarokban a lakat ${ikon("zar",18)} ikonra kattintva tudsz belépni.</p>
+    <p>A kódot a gyűlésen kaphatod meg.</p>
+    <p class="muted">Kapcsolat: Telefonos szolgálat<br><a href="tel:+36702111031">+36 70 211 1031</a></p>
+  </div>`;
+  $("foot").innerHTML = "";
+}
+/* jobb felső ikon: belépés előtt lakat (belépés), utána fogaskerék (hozzáférés, kilépés) */
+function lakatFrissit(){
+  const b = $("lakatBtn"); if(!b) return;
+  b.innerHTML = ikon(kapcs.kod ? "fogas" : "zar", 18);
+  b.title = kapcs.kod ? "Hozzáférés, kilépés" : "Belépés"; b.setAttribute("aria-label", b.title);
+}
+
 /* belépés a kezdőlapon: név, szolgálat, kód */
-function renderKezdoBelepes(banner){
+function renderKezdoBelepes(){
   const sz = szolgAdat(settings.szolg);
   $("main").innerHTML = `
     <div class="belepfej"><img src="icon-192.png" alt="" class="logo"><div><div class="section">Anonim Alkoholisták</div><b>${esc(settings.csoport)}</b></div></div>
-    ${banner}
     <label class="field"><span>Neved</span><input id="k_nev" value="${esc(settings.nev||"")}" autocomplete="off" placeholder="keresztnév"></label>
     <label class="field"><span>Szolgálatod</span><select id="k_szolg">${SZOLGALATOK.map(x=>`<option${x.n===sz.n?" selected":""}>${esc(x.n)}</option>`).join("")}</select></label>
     <label class="field"><span id="k_kodcim">${sz.csoport ? "Csoportkód" : "Saját kódod"}</span><input id="k_kod" type="password" inputmode="${sz.csoport?"text":"numeric"}" autocomplete="off" autocapitalize="off"></label>
     <p class="note" id="k_tipp">${sz.csoport ? "A csoportkódot a gyűlésen kapod meg." : "A szolgálatodhoz tartozó saját kódod."} Elég egyszer beírni, ez a telefon megjegyzi.</p>
-    <div id="k_msg" class="msg"></div>
-    <div class="row" style="margin-top:18px"><button class="back" id="k_gyules">Gyűlésvezetés belépés nélkül</button><button class="back" id="k_ar">Árlista</button></div>`;
-  $("foot").innerHTML = `<div class="choices"><button class="btn yes" id="k_be">Belépés</button></div>`;
+    <div id="k_msg" class="msg"></div>`;
+  $("foot").innerHTML = `<div class="choices"><button class="btn yes" id="k_be">Belépés</button></div><button class="back" id="k_megse">Mégse</button>`;
+  $("k_megse").onclick = ()=>{ belepNyitva = false; render(); };
   $("k_nev").oninput = e=>{ settings.nev = e.target.value.trim(); saveSettings(); };
   $("k_szolg").onchange = e=>{
     settings.szolg = e.target.value; saveSettings();
@@ -934,8 +1012,6 @@ function renderKezdoBelepes(banner){
     $("k_kod").inputMode = cs ? "text" : "numeric";
     $("k_tipp").textContent = (cs ? "A csoportkódot a gyűlésen kapod meg." : "A szolgálatodhoz tartozó saját kódod.") + " Elég egyszer beírni, ez a telefon megjegyzi.";
   };
-  $("k_gyules").onclick = ()=> megy("m:gyules");
-  $("k_ar").onclick = ()=> megy("m:irodalom");
   const be = async ()=>{
     const kod = ($("k_kod").value||"").trim(), szolg = $("k_szolg").value, cs = szolgAdat(szolg).csoport;
     if(!settings.nev) return uzen("k_msg","Írd be a neved.",false);
@@ -959,6 +1035,7 @@ function renderKezdoBelepes(banner){
       saveKapcs(); settings.szolg = szolg; saveSettings();
       db.helyiIdo = Date.now(); saveDb();
       jelez("Beléptél.");
+      belepNyitva = false; lakatFrissit();
       render(); window.scrollTo(0,0);
     }catch(e){
       uzen("k_msg", esc(e.message) + (cs && /csoportkód/i.test(e.message) ? " Ha szolgálattevő vagy, a saját szolgálatodat válaszd." : ""), false);
@@ -971,7 +1048,7 @@ function renderKezdoBelepes(banner){
 
 /* ---------- BELÉPÉS (csoportkód) ---------- */
 function renderBelepes(){
-  $("hdrTitle").textContent = "Belépés"; $("bar").style.width = "0"; $("clock").innerHTML = "";
+  $("hdrTitle").textContent = "Belépés"; $("bar").style.width = "0";
   $("main").innerHTML = `<div class="section">DunAA</div><h1>Csoportkód</h1>
     <p class="muted">Ehhez a részhez a csoportkód kell. A gyűlésen vagy a csoport Facebook-csoportjában kapod meg – vagy olvasd be a QR-kódot. Elég egyszer beírni, ez a telefon megjegyzi.</p>
     <label class="field"><span>Csoportkód</span><input id="b_kod" type="password" autocomplete="off" autocapitalize="off"></label>
@@ -1453,7 +1530,7 @@ function renderEgyenleg(){
   const sz = db && db.szamolas;
   nezetKeret("Egyenleg", "Pénztár", `
     <div class="item" style="cursor:default"><div class="grow"><b>Készpénz</b><br><span class="muted">a napló szerint</span></div><div class="db">${db?ft(db.egyenleg):"–"}</div></div>
-    <div class="item" style="cursor:default"><div class="grow"><b>Bankszámla</b><br><span class="muted">egyelőre nincs</span></div><div class="db" style="color:var(--muted)">–</div></div>
+    <div class="item" style="cursor:default"><div class="grow"><b>Bankszámla</b><br><span class="muted">egyelőre nincs</span></div><div class="db" style="color:var(--text-secondary)">–</div></div>
     <h2 class="sub">Legutóbbi pénzszámolás</h2>
     ${sz ? `<p class="muted">${esc(hosszuDatum(sz.datum))} · számolta: ${esc(sz.szamolta||"")} · ${sz.elteres?`eltérés: ${sz.elteres>0?"+":""}${ft(sz.elteres)}`:"egyezett"}</p>
       <table class="tabla">${CIMLETEK.filter(c=>sz.cimletek[c]).map(c=>`<tr><td>${c.toLocaleString("hu-HU")} Ft</td><td>× ${sz.cimletek[c]}</td><td>${ft(c*sz.cimletek[c])}</td></tr>`).join("")}
@@ -1833,6 +1910,7 @@ function renderView(){
 }
 
 function render(){
+  if(!kapcs.kod){ view = null; showHome = true; }   // belépés nélkül csak az üzenet (vagy a belépő űrlap) látszik
   if(view){ renderView(); return; }
   if(!state || showHome){ renderHome(); return; }
   tick();
@@ -1841,7 +1919,7 @@ function render(){
     $("hdrTitle").textContent = "Vége";
     $("bar").style.width = "100%";
     $("main").innerHTML = `<div class="done"><div class="big">${ikon("gyules",56)}</div><h1>A gyűlés véget ért</h1>
-      <p class="muted">Időtartam: ${fmt(Date.now()-state.start)}</p></div>`;
+      <p class="muted">Időtartam: ${fmt(eltelt(state))}</p></div>`;
     $("foot").innerHTML = `<div class="row"><button class="back" id="bk">← Vissza</button><button class="back" id="hm">${ikon("haz",18)} Kezdőlap</button></div>`;
     $("bk").onclick = back;
     $("hm").onclick = ()=>{ state.current="_vege"; saveSession(); showHome=true; render(); };
@@ -2166,7 +2244,8 @@ function renderLgyKezdo(){
 }
 
 /* ---------- fejléc gombok ---------- */
-$("homeBtn").onclick = ()=>{ honnan = {}; view = null; showHome = true; render(); window.scrollTo(0,0); };
+$("homeBtn").onclick = ()=>{ honnan = {}; view = null; showHome = true; belepNyitva = false; render(); window.scrollTo(0,0); };
+$("lakatBtn").onclick = ()=>{ if(kapcs.kod){ megy("hozzaferes"); } else { belepNyitva = true; view = null; showHome = true; render(); window.scrollTo(0,0); } };
 $("sorJelzo").onclick = ()=> megy("sor");
 $("fsMinus").onclick = ()=>{ settings.fs = Math.max(15, settings.fs-2); saveSettings(); applyLook(); };
 $("fsPlus").onclick  = ()=>{ settings.fs = Math.min(34, settings.fs+2); saveSettings(); applyLook(); };
