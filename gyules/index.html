@@ -243,7 +243,9 @@ a{color:var(--blue2)}
 .uzenet .logo{width:96px;height:96px;display:block;margin:0 auto 14px}
 .uzenet p{margin:0 0 .7em}
 .uzenet .ic{vertical-align:-3px}
-.uzenet a{color:var(--kiemeles);font-weight:700;text-decoration:none}
+.btn.kapcsolat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;text-align:center}
+.btn.kapcsolat .ic{margin-bottom:2px}
+.btn.kapcsolat small{font-size:.7em;font-weight:500;opacity:.9}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(20px);background:var(--green);color:#fff;padding:12px 18px;border-radius:12px;font-size:.85em;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;z-index:40;max-width:90%;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%)}
 </style>
@@ -261,7 +263,7 @@ a{color:var(--blue2)}
     <button class="icon-btn" id="lakatBtn" title="Belépés" aria-label="Belépés"></button>
   </header>
   <div class="stopper" id="stopper">
-    <div class="sz"><small id="st_ecim">Eltelt</small><b id="st_el">0:00</b></div>
+    <div class="sz"><small id="st_ecim">Eltelt</small><b id="st_el">00:00</b></div>
     <div class="sz hatra"><small id="st_hcim">Hátra</small><b id="st_h">–</b></div>
     <button id="st_ind" title="Indítás / szünet" aria-label="Indítás / szünet"></button>
     <button id="st_null" title="Nullázás" aria-label="Nullázás"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
@@ -610,8 +612,8 @@ if(rendszerSotet){ try{ rendszerSotet.addEventListener("change", applyLook); }ca
    Szünetnél pausedAt őrzi a megállás idejét; folytatáskor a kezdést annyival toljuk el.
    Nullázás: a kezdés most, és rögtön szünetel (0:00-n áll, az Indít gombra indul). */
 function fmt(ms){ const m = Math.floor(Math.abs(ms)/60000); const h = Math.floor(m/60); return (h? h+":"+String(m%60).padStart(2,"0") : m)+" p"; }
-function oraPerc(ms){ const t = Math.floor(Math.abs(ms)/1000), h = Math.floor(t/3600), m = Math.floor(t/60)%60, sec = t%60;
-  return (h? h+":"+String(m).padStart(2,"0") : m)+":"+String(sec).padStart(2,"0"); }
+function oraPerc(ms){ const t = Math.floor(Math.abs(ms)/60000);   // óó:pp, másodperc nélkül (pl. 00:43, 01:00)
+  return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0"); }
 function stopperCel(){
   const lgyOra = view==="lgy" && typeof lgy!=="undefined" && lgy && lgyBent && lgy.start && lgy.lepes < LGY_LEPESEK.length-1;
   if(lgyOra) return { o: lgy, perc: settings.lgyHossz||45, ment: lgyMent };
@@ -640,7 +642,7 @@ $("st_ind").onclick = ()=>{ const c = stopperCel(); if(!c) return;
   if(c.o.pausedAt){ c.o.start += Date.now() - c.o.pausedAt; c.o.pausedAt = null; } else c.o.pausedAt = Date.now();
   c.ment(); tick(); };
 $("st_null").onclick = ()=>{ const c = stopperCel(); if(!c) return;
-  ask("Nullázod a stoppert? 0:00-ról indul újra, amikor megnyomod az Indít gombot.", ()=>{ c.o.start = Date.now(); c.o.pausedAt = Date.now(); c.ment(); tick(); }); };
+  ask("Nullázod a stoppert? 00:00-ról indul újra, amikor megnyomod az Indít gombot.", ()=>{ c.o.start = Date.now(); c.o.pausedAt = Date.now(); c.ment(); tick(); }); };
 setInterval(tick, 1000);
 
 /* ---------- képernyő ébren tartása ---------- */
@@ -981,9 +983,8 @@ function renderUzenet(){
     <div class="section">Anonim Alkoholisták · ${esc(settings.csoport)}</div>
     <p>A jobb felső sarokban a lakat ${ikon("zar",18)} ikonra kattintva tudsz belépni.</p>
     <p>A kódot a gyűlésen kaphatod meg.</p>
-    <p class="muted">Kapcsolat: Telefonos szolgálat<br><a href="tel:+36702111031">+36 70 211 1031</a></p>
   </div>`;
-  $("foot").innerHTML = "";
+  $("foot").innerHTML = `<div class="choices"><a class="btn yes kapcsolat" href="tel:+36702111031">${ikon("tarsaim",20)} Kapcsolat<small>Telefonos szolgálat · +36 70 211 1031</small></a></div>`;
 }
 /* jobb felső ikon: belépés előtt lakat (belépés), utána fogaskerék (hozzáférés, kilépés) */
 function lakatFrissit(){
@@ -999,8 +1000,8 @@ function renderKezdoBelepes(){
     <div class="belepfej"><img src="icon-192.png" alt="" class="logo"><div><div class="section">Anonim Alkoholisták</div><b>${esc(settings.csoport)}</b></div></div>
     <label class="field"><span>Neved</span><input id="k_nev" value="${esc(settings.nev||"")}" autocomplete="off" placeholder="keresztnév"></label>
     <label class="field"><span>Szolgálatod</span><select id="k_szolg">${SZOLGALATOK.map(x=>`<option${x.n===sz.n?" selected":""}>${esc(x.n)}</option>`).join("")}</select></label>
-    <label class="field"><span id="k_kodcim">${sz.csoport ? "Csoportkód" : "Saját kódod"}</span><input id="k_kod" type="password" inputmode="${sz.csoport?"text":"numeric"}" autocomplete="off" autocapitalize="off"></label>
-    <p class="note" id="k_tipp">${sz.csoport ? "A csoportkódot a gyűlésen kapod meg." : "A szolgálatodhoz tartozó saját kódod."} Elég egyszer beírni, ez a telefon megjegyzi.</p>
+    <label class="field"><span id="k_kodcim">Kód</span><input id="k_kod" type="password" inputmode="${sz.csoport?"text":"numeric"}" autocomplete="off" autocapitalize="off"></label>
+    <p class="note" id="k_tipp">A tagok a csoportkódot, a szolgálattevők a saját kódjukat írják be. Elég egyszer, ez a telefon megjegyzi.</p>
     <div id="k_msg" class="msg"></div>`;
   $("foot").innerHTML = `<div class="choices"><button class="btn yes" id="k_be">Belépés</button></div><button class="back" id="k_megse">Mégse</button>`;
   $("k_megse").onclick = ()=>{ belepNyitva = false; render(); };
@@ -1008,14 +1009,12 @@ function renderKezdoBelepes(){
   $("k_szolg").onchange = e=>{
     settings.szolg = e.target.value; saveSettings();
     const cs = szolgAdat(settings.szolg).csoport;
-    $("k_kodcim").textContent = cs ? "Csoportkód" : "Saját kódod";
     $("k_kod").inputMode = cs ? "text" : "numeric";
-    $("k_tipp").textContent = (cs ? "A csoportkódot a gyűlésen kapod meg." : "A szolgálatodhoz tartozó saját kódod.") + " Elég egyszer beírni, ez a telefon megjegyzi.";
   };
   const be = async ()=>{
     const kod = ($("k_kod").value||"").trim(), szolg = $("k_szolg").value, cs = szolgAdat(szolg).csoport;
     if(!settings.nev) return uzen("k_msg","Írd be a neved.",false);
-    if(!kod) return uzen("k_msg", cs ? "Írd be a csoportkódot." : "Írd be a saját kódodat.", false);
+    if(!kod) return uzen("k_msg", "Írd be a kódot.", false);
     uzen("k_msg","Ellenőrzés…",true); $("k_be").disabled = true;
     try{
       if(cs){
