@@ -280,14 +280,8 @@ p { text-align: justify; }
     color-scheme: light dark;
 }
 
-.adatkezeles-link {
-    display: block;
-    margin-top: 4px;
-    font-size: 13px;
-    color: var(--text-secondary);
-    text-decoration: underline;
-}
 
+#beallitasokPanel .beallitas-gombok { margin-bottom: 24px; }
 .beallitas-gombok {
     display: flex;
     gap: 10px;
@@ -392,6 +386,8 @@ body.betu-nagy .jozan-uzenet { font-size: 22px; }
 .labjegyzet .pirula b { font-weight: 700; }
 .labjegyzet .copy { width: 100%; margin-top: 6px; color: var(--text-secondary); font-size: 12px; opacity: .8; }
 .labjegyzet a { color: var(--text-secondary); }
+.labjegyzet .copy a { text-decoration: none; }
+.labjegyzet .copy a:hover { text-decoration: underline; }
 body { margin-top: 0; }
 .datum { margin-top: 14px; }
 
@@ -424,7 +420,6 @@ body { margin-top: 0; }
 .kereso-talalat small { display: block; font-size: 12.5px; line-height: 1.4; color: var(--text-secondary); }
 .kereso-talalat mark { background: var(--menu-bg); color: var(--menu-szoveg); border-radius: 3px; padding: 0 2px; }
 .kereso-naptar { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 8px; }
-@media (max-width: 400px) { .kereso-panel { width: 100%; right: -100%; border-radius: 0; } }
 
 /* === HÁROM HASÁB széles kijelzőn (arányok, mint a dobozrendszeres oldalakon: 1 : 2 : 1, legfeljebb 1400 px) ===
    balra az AA 12 lépése, középen az elmélkedés, jobbra a 12 hagyomány; keskenyen csak a középső rész látszik */
@@ -499,3 +494,26 @@ body { margin-top: 0; }
 }
 
 /* sötét lábléc: mint a KEM REKUSOK-on */
+
+/* === Panelek telefonon: alulról felcsúszó lap (laptopon marad a jobbról beúszó) === */
+.panel-fogo { display: none; }
+@media (max-width: 640px) {
+    .beallitasok-panel,
+    .kereso-panel {
+        top: auto; right: 0; left: 0; bottom: 0;
+        width: 100%; height: auto; max-height: 85vh;
+        overflow-y: auto;
+        padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
+        border-radius: 18px 18px 0 0;
+        box-shadow: 0 -3px 16px rgba(0,0,0,0.25);
+        transform: translateY(110%);
+        transition: transform 0.3s ease;
+    }
+    .beallitasok-panel.nyitva { right: 0; transform: translateY(0); }
+    .kereso-panel { height: 85vh; }
+    .panel-fogo {
+        display: block; width: 42px; height: 5px; border-radius: 3px;
+        background: var(--text-tertiary); opacity: .5; margin: 0 auto 16px;
+    }
+    .beallitasok-panel h3 { margin-bottom: 18px; }
+}

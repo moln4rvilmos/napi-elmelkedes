@@ -17,9 +17,10 @@
 	<title>Napi Elmélkedés</title>
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 	<link rel="stylesheet" href="alap.css?v=11">
-	<link rel="stylesheet" href="stilus.css?v=11">
+	<link rel="stylesheet" href="stilus.css?v=13">
 	<link rel="icon" href="/icons/favicon.ico" type="image/x-icon">
 	<link rel="manifest" href="/manifest.json">
+	<link rel="alternate" type="application/rss+xml" title="Napi elmélkedés" href="/feed">
 </head>
 <body>
 
@@ -48,10 +49,11 @@
 
 <!-- Beállítások panel -->
 <div id="beallitasokPanel" class="beallitasok-panel">
+    <div class="panel-fogo" aria-hidden="true"></div>
     <h3>Beállítások</h3>
     <div class="beallitas-sor">
         <label for="tisztaNapInput">Első tiszta napom:</label>
-        <input type="date" id="tisztaNapInput">
+        <input type="date" id="tisztaNapInput" min="1900-01-01" max="9999-12-31">
     </div>
     <div class="beallitas-gombok">
         <button class="gomb-ment" onclick="datumMent()">Mentés</button>
@@ -65,7 +67,6 @@
             <button id="betuNagy"     class="betu-gomb" onclick="betuMeretAllit('betu-nagy')"><span style="font-size:21px">A</span></button>
         </div>
     </div>
-    <a class="adatkezeles-link" href="adatkezeles.html"><i class="fa-solid fa-shield-halved"></i> Adatkezelés</a>
 </div>
 
 <!-- Naptár panel háttérfüggöny -->
@@ -73,6 +74,7 @@
 
 <!-- Kereső panel: szöveges keresés a 365 elmélkedésben (offline is), alatta a dátumválasztó -->
 <div id="naptarPanel" class="beallitasok-panel kereso-panel">
+    <div class="panel-fogo" aria-hidden="true"></div>
     <h3>Keresés</h3>
     <input type="search" id="keresoInput" class="kereso-mezo" placeholder="Pl. alázat, Tizenkettedik Lépés…" autocomplete="off" aria-label="Keresés az elmélkedésekben">
     <p id="keresoInfo" class="kereso-info"></p>
@@ -80,7 +82,7 @@
     <div class="kereso-naptar">
         <div class="beallitas-sor">
             <label for="naptarInput">Vagy válassz napot:</label>
-            <input type="date" id="naptarInput">
+            <input type="date" id="naptarInput" min="1900-01-01" max="9999-12-31">
         </div>
         <div class="beallitas-gombok">
             <button class="gomb-ment" onclick="naptarMutat()">Mutasd</button>
@@ -150,7 +152,7 @@
 </div>
 
 <footer class="labjegyzet">
-    <span class="copy">&copy; <span id="evszam"></span> Molnár Vilmos</span>
+    <span class="copy">&copy; 2023–<span id="evszam"></span> <a href="https://vilix.hu" target="_blank" rel="noopener">Molnár Vilmos</a> · <a href="adatkezeles.html">Adatkezelés</a> · <a href="/feed" title="RSS-hírcsatorna" aria-label="RSS-hírcsatorna"><i class="fa-solid fa-rss"></i></a></span>
 </footer>
 
 <script src="napok.js"></script>
@@ -291,6 +293,14 @@
 
     // === Naptár panel ===
     let aktivDatum = today;
+    // ?nap=ÉÉÉÉ-HH-NN a címben (pl. az RSS-hírből jövet): azt a napot mutatja
+    (function () {
+        const p = new URLSearchParams(location.search).get('nap');
+        if (p && /^\d{4}-\d{2}-\d{2}$/.test(p)) {
+            const d = new Date(p + 'T00:00:00');
+            if (!isNaN(d)) aktivDatum = d;
+        }
+    })();
 
     function naptarNyit() {
         const y = aktivDatum.getFullYear();
@@ -420,7 +430,30 @@
         .catch(() => {
             document.getElementById('latogatok').style.display = 'none';   // offline (telepített alkalmazás) – nincs mit mutatni
         });
-    renderNap(today);
+    renderNap(aktivDatum);
+
+    // ── Telefonon: a panel lefelé húzva bezárul ──
+    [['beallitasokPanel', beallitasokZar], ['naptarPanel', naptarZar]].forEach(([id, zar]) => {
+        const panel = document.getElementById(id);
+        let kezdY = null, dy = 0;
+        panel.addEventListener('touchstart', e => {
+            if (window.innerWidth > 640 || panel.scrollTop > 0) return;
+            if (e.target.closest('input, button, .kereso-talalatok')) return;
+            kezdY = e.touches[0].clientY; dy = 0;
+            panel.style.transition = 'none';
+        }, { passive: true });
+        panel.addEventListener('touchmove', e => {
+            if (kezdY === null) return;
+            dy = Math.max(0, e.touches[0].clientY - kezdY);
+            panel.style.transform = 'translateY(' + dy + 'px)';
+        }, { passive: true });
+        panel.addEventListener('touchend', () => {
+            if (kezdY === null) return;
+            panel.style.transition = ''; panel.style.transform = '';
+            if (dy > 80) zar();
+            kezdY = null;
+        });
+    });
 
     // === Service Worker ===
     if ('serviceWorker' in navigator) {

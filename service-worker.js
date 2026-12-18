@@ -1,5 +1,5 @@
 // Cache-elési verzió megadása
-const CACHE_NAME = 'vilix-cache-v16';
+const CACHE_NAME = 'vilix-cache-v18';
 const urlsToCache = [
   '/',
   '/index.html',

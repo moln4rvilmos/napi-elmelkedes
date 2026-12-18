@@ -1,2 +1,6 @@
 # A számláló adatfájlja ne legyen közvetlenül letölthető
 RedirectMatch 403 ^/data/
+
+# RSS: aa.vilix.hu/feed → feed.php
+RewriteEngine On
+RewriteRule ^feed/?$ feed.php [L]

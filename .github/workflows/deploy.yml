@@ -32,6 +32,7 @@ jobs:
             --include='manifest.json' \
             --include='service-worker.js' \
             --include='counter.php' \
+            --include='feed.php' \
             --include='.htaccess' \
             --include='icons/' \
             --include='fonts/' \
@@ -69,3 +70,12 @@ jobs:
             --include='fonts/*.txt' \
             --exclude='*' \
             ./ vh-84024@ssh.nethely.hu:/var/www/customers/vh-84024/web/home/dunaa/
+      - name: Ellenőrzés (főoldal és RSS)
+        run: |
+          sleep 5
+          for u in https://aa.vilix.hu/ https://aa.vilix.hu/feed; do
+            kod=$(curl -s -o /tmp/valasz -w '%{http_code}' "$u")
+            echo "$u -> $kod"
+            [ "$kod" = "200" ] || exit 1
+          done
+          grep -q '<item>' /tmp/valasz || { echo "Az RSS-ben nincs hír"; exit 1; }
