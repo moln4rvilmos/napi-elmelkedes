@@ -17,5 +17,11 @@
       "sizes": "512x512",
       "type": "image/png"
     }
-  ]
+  ],
+  "user_preferences": {
+    "color_scheme_dark": {
+      "theme_color": "#141210",
+      "background_color": "#141210"
+    }
+  }
 }
