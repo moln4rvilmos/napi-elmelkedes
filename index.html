@@ -20,6 +20,8 @@
 	<link rel="stylesheet" href="stilus.css?v=13">
 	<link rel="icon" href="/icons/favicon.ico" type="image/x-icon">
 	<link rel="manifest" href="/manifest.json">
+	<meta name="theme-color" content="#ece8e1" media="(prefers-color-scheme: light)">
+	<meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)">
 	<link rel="alternate" type="application/rss+xml" title="Napi elmélkedés" href="/feed">
 </head>
 <body>
@@ -404,6 +406,12 @@
                 try { localStorage.removeItem('tema'); } catch (e) {}
                 t = 'auto';
             }
+            // a telefon állapotsora (PWA) kövesse az oldal háttérszínét
+            const szin = { light: '#ece8e1', dark: '#141210' };
+            document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
+                const sajat = m.media.includes('dark') ? 'dark' : 'light';
+                m.content = szin[t === 'auto' ? sajat : t];
+            });
             menu.querySelectorAll('button').forEach(b => b.classList.toggle('aktiv', b.dataset.tema === t));
         }
         let mentett = 'auto';

@@ -3,8 +3,8 @@
   "short_name": "Napi Elmélkedések",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#d0d6e0",
-  "theme_color": "#0000ff",
+  "background_color": "#ece8e1",
+  "theme_color": "#ece8e1",
   "description": "Napi gondolatok AA-tagoktól AA-tagoknak.",
   "icons": [
     {
